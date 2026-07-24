@@ -118,6 +118,13 @@ delivery: DeliveryOptions(
 
 Call `await liquid.flush()` anytime (also runs each sink's own `flush`).
 
+## DX packages
+
+| Package | Purpose |
+|---|---|
+| [`liquid_ui`](../liquid_ui) | Consent banner/sheet, event inspector, GoRouter helpers |
+| [`liquid_codegen`](../liquid_codegen) | Optional YAML → typed `LiquidEvent` CLI |
+
 ## Testing
 
 `FakeSink` records everything in memory:

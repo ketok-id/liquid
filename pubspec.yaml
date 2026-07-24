@@ -16,6 +16,8 @@ workspace:
   - packages/liquid_mixpanel
   - packages/liquid_amplitude
   - packages/liquid_segment
+  - packages/liquid_ui
+  - packages/liquid_codegen
 
 dev_dependencies:
   melos: ^7.0.0
