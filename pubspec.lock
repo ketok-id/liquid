@@ -312,6 +312,22 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.17.0"
+  mixpanel_flutter:
+    dependency: transitive
+    description:
+      name: mixpanel_flutter
+      sha256: c097c163ac795cf6e3b2c4708c7159bb05c9ed2eff6fc09b5819df6652ad15f8
+      url: "https://pub.dev"
+    source: hosted
+    version: "2.12.0"
+  mixpanel_flutter_common:
+    dependency: transitive
+    description:
+      name: mixpanel_flutter_common
+      sha256: bb4d48da0297f27086bfd2a9e9b7f5a2192e88bdaa1aa14698e49974860b3b36
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.0.0"
   mustache_template:
     dependency: transitive
     description:

@@ -56,6 +56,7 @@ liquid combines all three:
     ├── liquid_firebase   (FirebaseSink)
     ├── liquid_posthog    (PostHogSink)
     ├── liquid_mixpanel   (MixpanelSink)
+    ├── liquid_amplitude  (AmplitudeSink)
     └── … your own LiquidSink
 ```
 
@@ -66,7 +67,7 @@ liquid combines all three:
 | [`liquid_analytics`](packages/liquid_analytics) | 0.1.0 | Core: client, events, consent, middleware, sinks |
 | [`liquid_firebase`](packages/liquid_firebase) | 0.1.0 | Firebase / GA4 adapter |
 | [`liquid_posthog`](packages/liquid_posthog) | 0.1.0 | PostHog adapter (analytics, replay, flags) |
-| `liquid_mixpanel` | Planned | Mixpanel adapter |
+| [`liquid_mixpanel`](packages/liquid_mixpanel) | 0.1.0 | Mixpanel adapter (People, groups, opt-out) |
 | `liquid_amplitude` | Planned | Amplitude adapter |
 | `liquid_segment` | Planned | Segment as *one destination* |
 
@@ -77,10 +78,10 @@ Pull only the adapters you use — the core has no provider SDK dependencies.
 **M1 — Core (done):** event model, capability-based sinks, consent gate with
 opt-in buffering/replay, middleware, navigator observer, test utilities.
 
-**M2 — First adapters (in progress):** `liquid_firebase` (pure, tested event
-mapper + Firebase Consent Mode bridging) and `liquid_posthog` (native
-`group`/`alias`, session replay, self-host) shipped; `liquid_mixpanel` and
-`liquid_amplitude` next, each with its own example + integration tests.
+**M2 — First adapters (in progress):** `liquid_firebase`, `liquid_posthog`, and
+`liquid_mixpanel` shipped; `liquid_amplitude` next, then `liquid_segment` as one
+destination. Each adapter owns its provider constraints via a pure, tested
+mapper.
 
 **M3 — Reliability:** offline persistent queue with backoff for HTTP-based
 sinks; batching flush policies; app-lifecycle flush.
