@@ -1,0 +1,25 @@
+name: liquid_segment
+description: >-
+  Segment destination for liquid_analytics — Segment as one sink among many,
+  not as a hub. Full Spec surface (track/screen/identify/group/alias/reset).
+version: 0.1.0
+repository: https://github.com/ketok-id/liquid/tree/main/packages/liquid_segment
+issue_tracker: https://github.com/ketok-id/liquid/issues
+
+environment:
+  sdk: ^3.6.0
+  flutter: ">=3.24.0"
+
+resolution: workspace
+
+dependencies:
+  flutter:
+    sdk: flutter
+  liquid_analytics: ^0.1.0
+  meta: ^1.15.0
+  segment_analytics: ^1.1.11
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
