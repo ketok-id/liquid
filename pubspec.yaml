@@ -43,7 +43,9 @@ melos:
 
     ci:
       description: The full check the CI runs — format, analyze, test.
-      steps:
-        - format-check
-        - analyze
-        - test
+      # Use `dart run melos` (not bare `melos`) so this works without a global
+      # activate — GitHub Actions only has the workspace dev dependency.
+      run: |
+        dart run melos run format-check
+        dart run melos run analyze
+        dart run melos run test

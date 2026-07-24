@@ -31,5 +31,8 @@ jobs:
         # and the melos dev dependency.
         run: flutter pub get
 
+      # Nested melos "steps:" invoke a bare `melos` binary; using `dart run
+      # melos` (configured in pubspec.yaml `melos.scripts.ci`) keeps CI free of
+      # a global `dart pub global activate melos`.
       - name: Run CI checks (format-check, analyze, test)
         run: dart run melos run ci
