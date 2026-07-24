@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 
 import 'consent/consent.dart';
 import 'consent/consent_category.dart';
+import 'delivery/delivery_engine.dart';
+import 'delivery/delivery_options.dart';
 import 'middleware/middleware.dart';
 import 'model/liquid_event.dart';
 import 'model/liquid_message.dart';
@@ -40,17 +42,29 @@ class Liquid {
     List<LiquidMiddleware> middleware = const [],
     ConsentPolicy consent = const ConsentPolicy(),
     Map<String, Object?> context = const {},
+    this.delivery = const DeliveryOptions(),
     this.onError,
   })  : _sinks = List.unmodifiable(sinks),
         _middleware = List.unmodifiable(middleware),
         _baseContext = Map.unmodifiable(context),
         consent = ConsentController(consent) {
     this.consent.addListener(_onConsentChanged);
+    _engine = DeliveryEngine(
+      sinks: _sinks,
+      consent: this.consent,
+      options: delivery,
+      onError: _report,
+    );
   }
 
   final List<LiquidSink> _sinks;
   final List<LiquidMiddleware> _middleware;
   final Map<String, Object?> _baseContext;
+
+  /// Offline queue, batching and lifecycle flush configuration.
+  final DeliveryOptions delivery;
+
+  late final DeliveryEngine _engine;
 
   /// The consent gate. Mutate it (e.g. from a consent banner) to grant or deny
   /// categories; buffered events replay automatically when a category is
@@ -65,7 +79,8 @@ class Liquid {
   bool _initialized = false;
   bool _disposed = false;
 
-  /// Initializes all sinks. Safe to call more than once.
+  /// Initializes all sinks and starts the delivery engine. Safe to call more
+  /// than once.
   Future<void> init() async {
     if (_initialized) return;
     _initialized = true;
@@ -76,6 +91,7 @@ class Liquid {
         _report(error, stackTrace, sink);
       }
     }
+    await _engine.start();
   }
 
   /// Records a custom event.
@@ -150,23 +166,16 @@ class Liquid {
     ));
   }
 
-  /// Flushes any queued events in every sink to its backend.
-  Future<void> flush() async {
-    for (final sink in _sinks) {
-      try {
-        await sink.flush();
-      } catch (error, stackTrace) {
-        _report(error, stackTrace, sink);
-      }
-    }
-  }
+  /// Drains the offline/batch queue and flushes every sink to its backend.
+  Future<void> flush() => _engine.flush();
 
-  /// Disposes the client and all sinks.
+  /// Disposes the client, delivery engine and all sinks.
   Future<void> dispose() async {
     if (_disposed) return;
     _disposed = true;
     consent.removeListener(_onConsentChanged);
     consent.dispose();
+    await _engine.dispose();
     for (final sink in _sinks) {
       try {
         await sink.dispose();
@@ -179,6 +188,10 @@ class Liquid {
   /// The number of messages currently held pending a consent decision.
   @visibleForTesting
   int get bufferedCount => _buffer.length;
+
+  /// The number of messages waiting in the offline / batch delivery queue.
+  @visibleForTesting
+  int get pendingDeliveryCount => _engine.pendingCount;
 
   void _emit(LiquidMessage message) {
     assert(_initialized, 'Call Liquid.init() before emitting events.');
@@ -207,15 +220,7 @@ class Liquid {
       case ConsentStatus.granted:
         break; // fall through and deliver
     }
-    for (final sink in _sinks) {
-      if (!sink.capabilities.contains(message.capability)) continue;
-      if (!consent.sinkAllowed(sink, message.category)) continue;
-      try {
-        await sink.deliver(message);
-      } catch (error, stackTrace) {
-        _report(error, stackTrace, sink);
-      }
-    }
+    await _engine.deliver(message);
   }
 
   void _addToBuffer(LiquidMessage message) {

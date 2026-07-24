@@ -32,7 +32,7 @@ liquid combines all three:
 | **Built-in consent gate** | No | No | No | No | Yes |
 | Vendor-neutral (no hub) | Yes | Yes | No | Yes | Yes |
 | Batteries-included adapters | No | 2 | Several | No | Planned |
-| Offline buffer / retry | No | No | Yes | No | Planned |
+| Offline buffer / retry | No | No | Yes | No | Yes |
 
 ## Architecture
 
@@ -84,8 +84,9 @@ opt-in buffering/replay, middleware, navigator observer, test utilities.
 destination, not a hub). Each adapter owns its provider constraints via a pure,
 tested mapper.
 
-**M3 — Reliability:** offline persistent queue with backoff for HTTP-based
-sinks; batching flush policies; app-lifecycle flush.
+**M3 — Reliability (done):** offline delivery queue with exponential backoff
+and optional JSON persistence; batch mode with count/timer flush policies;
+app-lifecycle flush on background.
 
 **M4 — DX:** GoRouter helper, DevTools event inspector, optional YAML codegen
 (compatible with the sealed-class API), consent-banner widget kit.

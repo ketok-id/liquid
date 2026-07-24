@@ -79,6 +79,45 @@ MaterialApp(
 );
 ```
 
+## Reliability (offline queue + flush)
+
+By default liquid delivers immediately after consent. If a sink throws, the
+message is **queued with exponential backoff** and retried on [Liquid.flush],
+a timer, or when the app is backgrounded.
+
+```dart
+final liquid = Liquid(
+  sinks: [PostHogSink(apiKey: '…')],
+  consent: ConsentPolicy.allowAll,
+  delivery: DeliveryOptions(
+    // Optional durable store (file / shared_preferences / your backend):
+    store: JsonDeliveryStore(
+      read: () async => prefs.getString('liquid_queue'),
+      write: (json) async => prefs.setString('liquid_queue', json),
+    ),
+    maxAttempts: 5,
+    flushOnBackground: true,
+  ),
+);
+```
+
+### Batch mode
+
+Buffer consented events and drain them in bulk — useful when many HTTP sinks
+share a device radio:
+
+```dart
+delivery: DeliveryOptions(
+  batchMode: true,
+  flushPolicies: [
+    CountFlushPolicy(20),
+    TimerFlushPolicy(Duration(seconds: 30)),
+  ],
+),
+```
+
+Call `await liquid.flush()` anytime (also runs each sink's own `flush`).
+
 ## Testing
 
 `FakeSink` records everything in memory:

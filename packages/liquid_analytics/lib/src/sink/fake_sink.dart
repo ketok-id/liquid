@@ -13,13 +13,26 @@ import 'liquid_sink.dart';
 /// ```
 class FakeSink extends LiquidSink {
   /// Creates a fake sink with an optional custom [id] and [capabilities].
-  FakeSink({this.id = 'fake', Set<LiquidCapability>? capabilities})
-      : _capabilities = capabilities;
+  ///
+  /// Set [failTimes] to make the next N [deliver] calls throw (for retry
+  /// tests). [onDeliver] runs after a successful record.
+  FakeSink({
+    this.id = 'fake',
+    Set<LiquidCapability>? capabilities,
+    this.failTimes = 0,
+    this.onDeliver,
+  }) : _capabilities = capabilities;
 
   @override
   final String id;
 
   final Set<LiquidCapability>? _capabilities;
+
+  /// Remaining forced failures from [deliver].
+  int failTimes;
+
+  /// Optional hook after a successful delivery.
+  final void Function(LiquidMessage message)? onDeliver;
 
   @override
   Set<LiquidCapability> get capabilities => _capabilities ?? super.capabilities;
@@ -39,7 +52,14 @@ class FakeSink extends LiquidSink {
   bool flushed = false;
 
   @override
-  Future<void> deliver(LiquidMessage message) async => messages.add(message);
+  Future<void> deliver(LiquidMessage message) async {
+    if (failTimes > 0) {
+      failTimes--;
+      throw StateError('FakeSink($id) forced failure');
+    }
+    messages.add(message);
+    onDeliver?.call(message);
+  }
 
   @override
   Future<void> flush() async => flushed = true;

@@ -4,6 +4,10 @@ library;
 
 export 'src/consent/consent.dart';
 export 'src/consent/consent_category.dart';
+export 'src/delivery/delivery_options.dart';
+export 'src/delivery/delivery_store.dart';
+export 'src/delivery/flush_policy.dart';
+export 'src/delivery/queued_entry.dart';
 export 'src/liquid.dart';
 export 'src/middleware/built_in.dart';
 export 'src/middleware/middleware.dart';

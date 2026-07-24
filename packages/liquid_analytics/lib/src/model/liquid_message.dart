@@ -104,6 +104,60 @@ class LiquidMessage {
     );
   }
 
+  /// Serializes this message for the offline delivery queue.
+  Map<String, Object?> toJson() => {
+        'type': type.name,
+        'name': name,
+        'properties': _jsonMap(properties),
+        'userId': userId,
+        'traits': _jsonMap(traits),
+        'context': _jsonMap(context),
+        'timestamp': timestamp.toIso8601String(),
+        'category': category.name,
+      };
+
+  /// Restores a message from [toJson] output.
+  factory LiquidMessage.fromJson(Map<String, Object?> json) {
+    return LiquidMessage(
+      type: LiquidMessageType.values.byName(json['type']! as String),
+      name: json['name'] as String?,
+      properties: _fromJsonMap(json['properties']),
+      userId: json['userId'] as String?,
+      traits: _fromJsonMap(json['traits']),
+      context: _fromJsonMap(json['context']),
+      timestamp: DateTime.parse(json['timestamp']! as String),
+      category: ConsentCategory.values.byName(json['category']! as String),
+    );
+  }
+
+  static Map<String, Object?> _jsonMap(Map<String, Object?> input) {
+    final out = <String, Object?>{};
+    for (final entry in input.entries) {
+      out[entry.key] = _jsonValue(entry.value);
+    }
+    return out;
+  }
+
+  static Object? _jsonValue(Object? value) {
+    return switch (value) {
+      null || num() || bool() || String() => value,
+      final DateTime d => d.toIso8601String(),
+      final Enum e => e.name,
+      final Map<Object?, Object?> map => {
+          for (final e in map.entries) e.key.toString(): _jsonValue(e.value),
+        },
+      final Iterable<Object?> list => list.map(_jsonValue).toList(),
+      _ => value.toString(),
+    };
+  }
+
+  static Map<String, Object?> _fromJsonMap(Object? raw) {
+    if (raw is! Map) return const {};
+    return {
+      for (final e in raw.entries) e.key.toString(): e.value as Object?,
+    };
+  }
+
   @override
   String toString() =>
       'LiquidMessage(${type.name}, name: $name, properties: $properties, '
