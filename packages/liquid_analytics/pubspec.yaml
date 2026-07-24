@@ -1,0 +1,23 @@
+name: liquid_analytics
+description: >-
+  Vendor-neutral analytics for Flutter. Emit one typed event and fan it out to
+  any set of providers through a middleware pipeline and a built-in consent gate.
+version: 0.1.0
+repository: https://github.com/ketok-id/liquid
+issue_tracker: https://github.com/ketok-id/liquid/issues
+
+environment:
+  sdk: ^3.6.0
+  flutter: ">=3.24.0"
+
+resolution: workspace
+
+dependencies:
+  flutter:
+    sdk: flutter
+  meta: ^1.15.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0

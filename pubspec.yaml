@@ -1,0 +1,48 @@
+name: liquid_workspace
+description: >-
+  Vendor-neutral analytics for Flutter. Monorepo workspace root — not published.
+publish_to: none
+version: 0.0.0
+
+environment:
+  sdk: ^3.6.0
+
+# Dart pub workspace. A single `flutter pub get` here resolves every member and
+# links the local packages to each other (no path dependencies needed).
+workspace:
+  - packages/liquid_analytics
+  - packages/liquid_firebase
+  - packages/liquid_posthog
+
+dev_dependencies:
+  melos: ^7.0.0
+
+# Melos reads its config from this key when the repo is a Dart pub workspace.
+# Package list is derived from `workspace:` above.
+melos:
+  scripts:
+    analyze:
+      description: Statically analyze every package.
+      exec: flutter analyze .
+      concurrency: 1
+
+    format:
+      description: Format all Dart code in place.
+      exec: dart format .
+
+    format-check:
+      description: Verify all Dart code is formatted (fails on diff).
+      exec: dart format --output=none --set-exit-if-changed .
+
+    test:
+      description: Run tests in every package that has a test/ directory.
+      exec: flutter test
+      packageFilters:
+        dirExists: test
+
+    ci:
+      description: The full check the CI runs — format, analyze, test.
+      steps:
+        - format-check
+        - analyze
+        - test

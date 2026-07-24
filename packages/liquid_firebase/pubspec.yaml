@@ -1,0 +1,25 @@
+name: liquid_firebase
+description: >-
+  Firebase Analytics (Google Analytics for Firebase / GA4) destination for
+  liquid_analytics.
+version: 0.1.0
+repository: https://github.com/ketok-id/liquid/tree/main/packages/liquid_firebase
+issue_tracker: https://github.com/ketok-id/liquid/issues
+
+environment:
+  sdk: ^3.6.0
+  flutter: ">=3.24.0"
+
+resolution: workspace
+
+dependencies:
+  firebase_analytics: ^12.4.5
+  flutter:
+    sdk: flutter
+  liquid_analytics: ^0.1.0
+  meta: ^1.15.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
