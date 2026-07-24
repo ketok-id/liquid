@@ -68,7 +68,7 @@ liquid combines all three:
 | [`liquid_firebase`](packages/liquid_firebase) | 0.1.0 | Firebase / GA4 adapter |
 | [`liquid_posthog`](packages/liquid_posthog) | 0.1.0 | PostHog adapter (analytics, replay, flags) |
 | [`liquid_mixpanel`](packages/liquid_mixpanel) | 0.1.0 | Mixpanel adapter (People, groups, opt-out) |
-| `liquid_amplitude` | Planned | Amplitude adapter |
+| [`liquid_amplitude`](packages/liquid_amplitude) | 0.1.0 | Amplitude adapter (groups, EU, opt-out) |
 | `liquid_segment` | Planned | Segment as *one destination* |
 
 Pull only the adapters you use — the core has no provider SDK dependencies.
@@ -78,8 +78,8 @@ Pull only the adapters you use — the core has no provider SDK dependencies.
 **M1 — Core (done):** event model, capability-based sinks, consent gate with
 opt-in buffering/replay, middleware, navigator observer, test utilities.
 
-**M2 — First adapters (in progress):** `liquid_firebase`, `liquid_posthog`, and
-`liquid_mixpanel` shipped; `liquid_amplitude` next, then `liquid_segment` as one
+**M2 — First adapters (in progress):** `liquid_firebase`, `liquid_posthog`,
+`liquid_mixpanel`, and `liquid_amplitude` shipped; `liquid_segment` next as one
 destination. Each adapter owns its provider constraints via a pure, tested
 mapper.
 

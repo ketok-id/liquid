@@ -1,0 +1,100 @@
+# liquid_amplitude
+
+[Amplitude](https://amplitude.com) destination for
+[`liquid_analytics`](../liquid_analytics) — product analytics with user and
+group properties, US/EU residency, and client-side opt-out.
+
+## Install
+
+```yaml
+dependencies:
+  liquid_analytics: ^0.1.0
+  liquid_amplitude: ^0.1.0
+```
+
+## Use
+
+Let the sink construct Amplitude for you by passing an `apiKey`:
+
+```dart
+final liquid = Liquid(
+  sinks: [
+    AmplitudeSink(
+      apiKey: 'YOUR_API_KEY',
+      serverZone: ServerZone.eu, // optional residency
+    ),
+  ],
+  consent: ConsentPolicy(
+    requireOptIn: true,
+    map: {ConsentCategory.analytics: ['amplitude']},
+  ),
+);
+await liquid.init();
+
+liquid.track('checkout_started', {
+  'cart_value': 42.0,
+  'is_gift': true,
+  'items': ['sku_1', 'sku_2'],
+});
+liquid.consent.grant(ConsentCategory.analytics);
+```
+
+If Amplitude is already initialized elsewhere, inject the instance:
+
+```dart
+final amplitude = Amplitude(Configuration(apiKey: 'YOUR_API_KEY'));
+await amplitude.isBuilt;
+final liquid = Liquid(sinks: [AmplitudeSink(amplitude: amplitude)]);
+```
+
+## Message mapping
+
+| liquid message | Amplitude call |
+|---|---|
+| `track` | `track(BaseEvent)` |
+| `screen` | `track` as `Screen Viewed` with a `screen_name` property |
+| `identify` | `setUserId` + `identify(Identify)` per trait |
+| `group` | `setGroup` + `groupIdentify` per trait |
+| `reset` | `reset` |
+
+Amplitude has no first-class `alias` API (identity is `userId` / `deviceId`), so
+the sink does not advertise that capability and the client skips it.
+
+Amplitude's group model uses a `(groupType, groupName)` pair. liquid's
+single-id `group('acme')` maps `groupName = 'acme'` with the type set by
+`groupType` (`'company'` by default):
+
+```dart
+AmplitudeSink(apiKey: '…', groupType: 'organization');
+```
+
+## Property handling
+
+Amplitude accepts nested objects, lists, booleans and numbers.
+`AmplitudePropertyMapper` therefore only:
+
+- drops `null` values, and
+- converts `DateTime` (to ISO-8601) and `Enum` (to `.name`) recursively.
+
+## Opt-out bridge
+
+Optionally mirror liquid's consent into Amplitude's client-side opt-out so the
+SDK itself stops sending when the user denies analytics:
+
+```dart
+final amplitudeSink = AmplitudeSink(apiKey: '…');
+final liquid = Liquid(sinks: [amplitudeSink]);
+
+liquid.consent.addListener(() {
+  amplitudeSink.applyConsent(
+    granted: liquid.consent.statusOf(ConsentCategory.analytics) ==
+        ConsentStatus.granted,
+  );
+});
+```
+
+## Testing
+
+`AmplitudePropertyMapper` is a pure transform and is unit-tested without a live
+project. For end-to-end checks, run against an Amplitude project and inspect
+User Lookup / the event stream.

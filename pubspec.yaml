@@ -14,6 +14,7 @@ workspace:
   - packages/liquid_firebase
   - packages/liquid_posthog
   - packages/liquid_mixpanel
+  - packages/liquid_amplitude
 
 dev_dependencies:
   melos: ^7.0.0
