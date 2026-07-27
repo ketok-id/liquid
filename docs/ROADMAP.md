@@ -25,38 +25,26 @@ Last updated: 2026-07-27.
   drains; event order is preserved when middleware is asynchronous.
 - **0.2.0 — Fail-safe defaults.** `ConsentPolicy.map` is an explicit allowlist,
   GoRouter helpers split into their own package, `PiiRedactor` recurses into
-  nested maps and lists.
+  nested maps and lists. Published 2026-07-27.
+- **Sink coverage.** Every adapter's `deliver()`, `init()` and `applyConsent()`
+  tested against a compiler-checked fake vendor client.
 
 **Known-good baseline** — regressions against this should be treated as bugs:
 
 | | |
 |---|---|
-| Tests | 40 passing across 9 packages |
+| Tests | 121 passing across 9 packages |
 | Analyzer | Clean, `strict-casts` + `strict-raw-types` + `public_member_api_docs` |
-| pana | 160/160 on `liquid_analytics` |
+| pana | 160/160 on six packages; 150/160 on three (see below) |
 | Publish | 0 warnings, all packages |
 
 ---
 
-## P0 — Publish 0.2.0
+## P0 — Publish 0.2.0 — DONE
 
-Eight packages, **core first** — every other package requires
-`liquid_analytics ^0.2.0` and cannot resolve until it exists. `liquid_codegen`
-is unchanged at 0.1.1 and must be skipped; republishing an existing version
-fails.
-
-```
-liquid_analytics        <- must land first
-liquid_firebase   liquid_posthog   liquid_mixpanel
-liquid_amplitude  liquid_segment   liquid_analytics_ui
-liquid_go_router  <- claims a NEW package name, irreversible
-```
-
-Expect pana to report low scores for the dependents until the core is live;
-that resolves itself and is not a real failure.
-
-Until this ships, pub.dev users remain on 0.1.1 with fail-open consent routing
-and top-level-only PII redaction.
+All nine packages live on pub.dev: eight at 0.2.0, `liquid_codegen` at 0.1.1
+(no core dependency, nothing changed). `liquid_go_router` claimed as a new
+name under the `ketok.id` publisher.
 
 ## P1 — Finish the delivery engine (0.2.1, non-breaking)
 
@@ -84,24 +72,24 @@ Estimate: ~1 day. All four are testable in the existing suite.
 
 ## P2 — Prove the adapters work against real providers
 
-**The highest-uncertainty item in the project.**
+**Automated half: done.** Every sink now has tests that inject a fake vendor
+client declared `implements <VendorType>`, so the compiler checks each override
+against the real SDK signature while the assertions check the mapping. This
+covers `deliver()` for every advertised message type, `init()` wiring, and
+`applyConsent`. Test count went 40 → 121.
 
-Everything verified so far is pure Dart. The mappers are well covered, but
-`FirebaseSink.deliver()`, `MixpanelSink.deliver()` and their siblings have
-never executed against a live backend. A wrong SDK signature, a value a vendor
-rejects, or an `init()` ordering assumption would surface as a user's first-run
-failure, not as a test failure.
+**Manual half: outstanding.** Nothing past the vendor SDK's Dart boundary is
+proven — whether the provider's backend accepts the payload, whether events
+appear in the dashboard under the expected names, and whether `applyConsent`
+genuinely stops collection at the vendor. That needs real projects and a
+device.
 
-1. Run `examples/liquid_example` against real Firebase, PostHog, Mixpanel,
-   Amplitude and Segment projects.
-2. Confirm events land in each dashboard — `track`, `screen`, `identify`,
-   `group`, `alias`, `reset`.
-3. Confirm `applyConsent` actually flips each vendor's opt-out state
-   (Firebase Consent Mode, Mixpanel opt-in/out, Amplitude `setOptOut`).
-4. Encode whatever is mechanizable as widget tests with mocked vendor clients.
+See [PROVIDER_VERIFICATION.md](PROVIDER_VERIFICATION.md) for the checklist,
+including the six behaviours most likely to be wrong and the offline/consent
+scenarios worth exercising against a live backend.
 
-Estimate: ~half a day of manual work. This is the difference between
-"well-engineered" and "known to work."
+Estimate: ~half a day, one-time per provider, worth repeating on major SDK
+upgrades.
 
 ## P3 — Guard what has been earned
 
@@ -157,3 +145,9 @@ while P2 needs provider accounts that may not be to hand.
 - A built-in consent persistence backend. Currently documented as a
   `ConsentPolicy.defaults` recipe; worth revisiting if users ask for it rather
   than pre-emptively adding a storage dependency.
+- Chasing 160/160 on `liquid_posthog`, `liquid_mixpanel` and `liquid_segment`.
+  They sit at 150 because `posthog_flutter`, `mixpanel_flutter` and
+  `segment_analytics` are not wasm-ready, which costs 10 points in pana's
+  "Platform support" section. This is inherited from the vendor SDKs and is
+  **not fixable in liquid** — it resolves if and when those packages ship
+  wasm-compatible releases. Do not re-investigate.
