@@ -78,16 +78,178 @@ liquid combines all three:
 
 Pull only the adapters you use — the core has no provider SDK dependencies.
 
-## Example
+## Getting started
 
-```bash
-flutter pub get
-cd examples/liquid_example
-flutter run
+### 1. Add dependencies
+
+```yaml
+dependencies:
+  liquid_analytics: ^0.1.0
+  # Pick only the adapters you need:
+  liquid_firebase: ^0.1.0
+  liquid_posthog: ^0.1.0
+  # Optional UI helpers (banner, sheet, GoRouter, inspector):
+  liquid_analytics_ui: ^0.1.0
+  # Optional typed-event codegen (dev only):
+  # liquid_codegen: ^0.1.0
 ```
 
-The demo uses fake sinks (no provider API keys). Accept consent, browse the
-catalog, open the debug inspector, and watch events fan out by category.
+### 2. Create and initialize the client
+
+Call `init()` once before tracking (typically in `main` after
+`WidgetsFlutterBinding.ensureInitialized()`).
+
+```dart
+import 'package:liquid_analytics/liquid_analytics.dart';
+import 'package:liquid_firebase/liquid_firebase.dart';
+import 'package:liquid_posthog/liquid_posthog.dart';
+
+late final Liquid liquid;
+
+Future<void> setupAnalytics({
+  Map<ConsentCategory, ConsentStatus> storedConsent = const {},
+}) async {
+  liquid = Liquid(
+    sinks: [
+      FirebaseSink(), // requires Firebase.initializeApp first
+      PostHogSink(apiKey: const String.fromEnvironment('POSTHOG_KEY')),
+    ],
+    middleware: [
+      GlobalContext({'app_version': '1.0.0'}),
+      PiiRedactor(fields: {'email', 'phone'}),
+    ],
+    consent: ConsentPolicy(
+      requireOptIn: true, // buffer until the user opts in (default)
+      map: {
+        ConsentCategory.analytics: ['firebase', 'posthog'],
+        ConsentCategory.marketing: ['posthog'],
+      },
+      // Seed from disk so a returning user is not asked every launch:
+      defaults: storedConsent,
+    ),
+  );
+  await liquid.init();
+}
+```
+
+### 3. Collect consent (and persist it)
+
+liquid does **not** write preferences for you. Persist grants/denials yourself
+(e.g. `shared_preferences`), then seed `ConsentPolicy.defaults` on the next
+launch.
+
+```dart
+import 'package:shared_preferences/shared_preferences.dart';
+
+const _prefix = 'liquid_consent_';
+
+Future<Map<ConsentCategory, ConsentStatus>> loadConsent() async {
+  final prefs = await SharedPreferences.getInstance();
+  final out = <ConsentCategory, ConsentStatus>{};
+  for (final category in ConsentCategory.values) {
+    if (category == ConsentCategory.necessary) continue;
+    final raw = prefs.getString('$_prefix${category.name}');
+    if (raw == null) continue;
+    out[category] = ConsentStatus.values.byName(raw);
+  }
+  return out;
+}
+
+Future<void> saveConsent(ConsentCategory category, ConsentStatus status) async {
+  final prefs = await SharedPreferences.getInstance();
+  await prefs.setString('$_prefix${category.name}', status.name);
+}
+
+// When the user decides:
+void onAcceptAnalytics() {
+  liquid.consent.grant(ConsentCategory.analytics);
+  saveConsent(ConsentCategory.analytics, ConsentStatus.granted);
+}
+
+void onRejectAnalytics() {
+  liquid.consent.deny(ConsentCategory.analytics);
+  saveConsent(ConsentCategory.analytics, ConsentStatus.denied);
+}
+```
+
+With `liquid_analytics_ui`:
+
+```dart
+LiquidConsentBanner(
+  controller: liquid.consent,
+  onAccept: onAcceptAnalytics,
+  onReject: onRejectAnalytics,
+);
+```
+
+Until analytics is **granted**, events stay in the **consent buffer** and
+**replay** on grant. **Denied** categories drop events.
+
+### 4. Track events
+
+```dart
+// String API
+liquid.track('button_tapped', {'id': 'buy'});
+
+// Typed events (recommended)
+class CheckoutStarted extends LiquidEvent {
+  const CheckoutStarted({required this.cartValue});
+  final double cartValue;
+  @override
+  String get name => 'checkout_started';
+  @override
+  Map<String, Object?> get properties => {'cart_value': cartValue};
+}
+
+liquid.log(const CheckoutStarted(cartValue: 42));
+
+// Identity & navigation
+liquid.identify('user_123', {'plan': 'pro'});
+liquid.screen('Home');
+
+// Logout
+await liquid.reset();
+await liquid.flush();
+```
+
+### 5. Screen tracking
+
+```dart
+// Navigator 1.0
+MaterialApp(
+  navigatorObservers: [LiquidNavigatorObserver(liquid)],
+  // ...
+);
+
+// GoRouter (liquid_analytics_ui)
+GoRouter(
+  observers: [LiquidGoRouterObserver(liquid)],
+  routes: [ /* ... */ ],
+);
+```
+
+### 6. Bootstrap in `main`
+
+```dart
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  // await Firebase.initializeApp(...); // if using liquid_firebase
+  final stored = await loadConsent();
+  await setupAnalytics(storedConsent: stored);
+  runApp(MyApp());
+}
+```
+
+### Full demo
+
+```bash
+git clone https://github.com/ketok-id/liquid
+cd liquid && flutter pub get
+cd examples/liquid_example && flutter run
+```
+
+The demo uses fake sinks (no provider API keys): consent banner, typed events,
+category fan-out, PII redaction, GoRouter screens, and the debug inspector.
 
 ## Roadmap
 

@@ -59,8 +59,8 @@ liquid.consent.grant(ConsentCategory.analytics);
 liquid.consent.deny(ConsentCategory.marketing);
 
 // ConsentController is a ChangeNotifier — drive UI from it directly.
-AnimatedBuilder(
-  animation: liquid.consent,
+ListenableBuilder(
+  listenable: liquid.consent,
   builder: (_, __) => Switch(
     value: liquid.consent.statusOf(ConsentCategory.analytics) ==
         ConsentStatus.granted,
@@ -70,6 +70,47 @@ AnimatedBuilder(
   ),
 );
 ```
+
+### Persist consent across launches
+
+liquid keeps consent **in memory only**. Seed it from storage with
+`ConsentPolicy.defaults`, and write back whenever the user changes a toggle.
+
+```dart
+// Load before constructing Liquid:
+final defaults = <ConsentCategory, ConsentStatus>{
+  // e.g. from SharedPreferences: ConsentStatus.values.byName(raw)
+  ConsentCategory.analytics: ConsentStatus.granted,
+};
+
+final liquid = Liquid(
+  sinks: [/* ... */],
+  consent: ConsentPolicy(
+    requireOptIn: true,
+    defaults: defaults,
+  ),
+);
+await liquid.init();
+
+// Save after each decision:
+liquid.consent.addListener(() async {
+  final prefs = await SharedPreferences.getInstance();
+  for (final c in ConsentCategory.values) {
+    if (c == ConsentCategory.necessary) continue;
+    final s = liquid.consent.statusOf(c);
+    if (s == ConsentStatus.unknown) {
+      await prefs.remove('consent_${c.name}');
+    } else {
+      await prefs.setString('consent_${c.name}', s.name);
+    }
+  }
+});
+```
+
+Ready-made UI: [`liquid_analytics_ui`](https://pub.dev/packages/liquid_analytics_ui)
+(`LiquidConsentBanner`, `showLiquidConsentSheet`).
+
+Full app bootstrap: [repository Getting started](../../README.md#getting-started).
 
 ## Automatic screen tracking
 
@@ -179,6 +220,6 @@ class MixpanelSink extends LiquidSink {
 
 ## Status
 
-`0.1.0` — core is functional and tested. Official provider adapters
-(`liquid_firebase`, `liquid_posthog`, …) and offline transport are on the
-roadmap. See the [repository root](../../README.md).
+`0.1.0` is published on [pub.dev](https://pub.dev/packages/liquid_analytics).
+Adapters, offline delivery, UI helpers, and the example app ship in the same
+[monorepo](https://github.com/ketok-id/liquid).

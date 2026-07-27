@@ -2,6 +2,9 @@
 
 Interactive demo for the [liquid](../../README.md) monorepo.
 
+For the full install/bootstrap guide (including **persisting consent**), see
+**[Getting started](../../README.md#getting-started)** in the repository root.
+
 Shows:
 
 - typed events (`LiquidEvent`)
