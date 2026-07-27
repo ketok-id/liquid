@@ -28,12 +28,14 @@ Last updated: 2026-07-27.
   nested maps and lists. Published 2026-07-27.
 - **Sink coverage.** Every adapter's `deliver()`, `init()` and `applyConsent()`
   tested against a compiler-checked fake vendor client.
+- **0.2.1 — Delivery engine.** Event-loss-during-flush fix, re-entrant
+  `flush()`, no polling timer, debounced persistence, pre-`init()` events kept.
 
 **Known-good baseline** — regressions against this should be treated as bugs:
 
 | | |
 |---|---|
-| Tests | 121 passing across 9 packages |
+| Tests | 129 passing across 9 packages |
 | Analyzer | Clean, `strict-casts` + `strict-raw-types` + `public_member_api_docs` |
 | pana | 160/160 on six packages; 150/160 on three (see below) |
 | Publish | 0 warnings, all packages |
@@ -46,29 +48,24 @@ All nine packages live on pub.dev: eight at 0.2.0, `liquid_codegen` at 0.1.1
 (no core dependency, nothing changed). `liquid_go_router` claimed as a new
 name under the `ketok.id` publisher.
 
-## P1 — Finish the delivery engine (0.2.1, non-breaking)
+## P1 — Finish the delivery engine — DONE (0.2.1)
 
-The last four defects from the initial audit. None touch the public API, so
-this is a patch release.
+All four audit items fixed, plus one bug found along the way:
 
-- **The 250 ms polling timer.** `DeliveryEngine.start()` installs a
-  `Timer.periodic` for the life of the process — four wakeups a second in every
-  app, even in the default non-batch config whose only policy is a 30 s timer.
-  Flush policies already own timers; let them invoke a callback instead of
-  setting a flag that something polls at 4 Hz.
-- **`_persist()` per enqueue.** Every enqueue re-serializes the entire queue:
-  O(n) per event, O(n²) across a burst of failures — precisely during the
-  outage the offline queue exists to survive. Append incrementally, or debounce.
-- **`flush()` drops concurrent calls.** `if (_flushing) return;` hands back a
-  completed future, so `await liquid.flush()` can return before anything was
-  flushed. Return the in-flight future instead. Matters most on the
-  background-flush path, where the app may be about to die.
-- **Pre-`init()` events.** `assert(_initialized)` is stripped in release, so
-  events emitted early proceed silently — and `start()` then does
-  `_queue..clear()..addAll(loaded)`, discarding them. Buffer them or guard
-  properly.
-
-Estimate: ~1 day. All four are testable in the existing suite.
+- **Event loss during a flush** (not in the original audit). `_drainQueue`
+  rebuilt the queue from a snapshot, discarding anything enqueued while it
+  awaited a slow sink. Found by the concurrent-flush test; the most significant
+  fix in the release.
+- `flush()` no longer no-ops when called concurrently — it schedules one
+  follow-up pass that every mid-flush caller shares.
+- The 250 ms policy poll is gone; `FlushPolicy.shouldFlush` is a notifying
+  setter, so policies wake the engine directly. Backward compatible with custom
+  policies that assign it.
+- Queue writes are debounced via `DeliveryOptions.persistDebounce`
+  (default 200 ms, `Duration.zero` restores write-through). Always written on
+  flush and dispose.
+- `start()` merges stored entries ahead of anything queued pre-`init()` instead
+  of replacing them.
 
 ## P2 — Prove the adapters work against real providers
 
