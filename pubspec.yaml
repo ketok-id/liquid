@@ -27,26 +27,36 @@ dev_dependencies:
 # Package list is derived from `workspace:` above.
 melos:
   # Avoid parallel Flutter tool invocations racing on engine download / lock.
+  #
+  # `concurrency` is only read from inside the `exec` map. Written as a sibling
+  # of a string `exec:`, melos discards it (scripts.dart sets
+  # `exec = const ExecOptions()`) and falls back to one job per CPU — which is
+  # what raced the Flutter startup lock and 404'd on engine_stamp.json in CI.
+  # Every script below therefore uses the `run:` + `exec:` map form.
   scripts:
     analyze:
       description: Statically analyze every package.
-      exec: flutter analyze .
-      concurrency: 1
+      run: flutter analyze .
+      exec:
+        concurrency: 1
 
     format:
       description: Format all Dart code in place.
-      exec: dart format .
-      concurrency: 4
+      run: dart format .
+      exec:
+        concurrency: 4
 
     format-check:
       description: Verify all Dart code is formatted (fails on diff).
-      exec: dart format --output=none --set-exit-if-changed .
-      concurrency: 4
+      run: dart format --output=none --set-exit-if-changed .
+      exec:
+        concurrency: 4
 
     test:
       description: Run tests in every package that has a test/ directory.
-      exec: flutter test
-      concurrency: 1
+      run: flutter test
+      exec:
+        concurrency: 1
       packageFilters:
         dirExists: test
 
