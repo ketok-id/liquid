@@ -1,0 +1,28 @@
+version: 2
+
+updates:
+  # Dart/Flutter dependencies. Every workspace member has its own pubspec, so
+  # each is watched separately.
+  - package-ecosystem: "pub"
+    directories:
+      - "/"
+      - "/packages/*"
+      - "/examples/*"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    groups:
+      # One PR for routine dev-tooling bumps instead of several.
+      dev-dependencies:
+        dependency-type: "development"
+    labels:
+      - "dependencies"
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    labels:
+      - "dependencies"
+      - "ci"

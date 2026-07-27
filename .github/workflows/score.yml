@@ -1,0 +1,89 @@
+name: Score
+
+# Guards the pub.dev score against silent regression. Kept out of the main CI
+# workflow because pana resolves and analyzes each package separately, which is
+# far slower than format/analyze/test.
+#
+# Note: pana resolves dependencies from pub.dev, not from the local workspace.
+# A package whose pubspec requires an as-yet-unpublished version of a sibling
+# will fail here until that sibling is published — that is expected during a
+# release, not a regression.
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    # Weekly, so dependency-driven score drift surfaces on its own.
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  group: score-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pana:
+    name: pub.dev score
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.41.9
+          channel: stable
+          cache: true
+
+      - name: Warm Flutter tool
+        run: |
+          flutter --version
+          flutter config --no-analytics
+
+      - name: Activate pana
+        run: dart pub global activate pana
+
+      - name: Check scores
+        run: |
+          set -uo pipefail
+
+          # Allowed points lost per package (pana exits non-zero when
+          # max - granted > threshold).
+          #
+          # posthog / mixpanel / segment are capped at 150/160 because
+          # posthog_flutter, mixpanel_flutter and segment_analytics are not
+          # wasm-ready, costing 10 points under "Platform support". That is
+          # inherited from the vendor SDKs and is not fixable in liquid — see
+          # docs/ROADMAP.md. Tighten these to 0 if those packages ship
+          # wasm-compatible releases.
+          declare -A ALLOWED=(
+            [liquid_analytics]=0
+            [liquid_firebase]=0
+            [liquid_amplitude]=0
+            [liquid_analytics_ui]=0
+            [liquid_go_router]=0
+            [liquid_codegen]=0
+            [liquid_posthog]=10
+            [liquid_mixpanel]=10
+            [liquid_segment]=10
+          )
+
+          failed=()
+          for pkg in "${!ALLOWED[@]}"; do
+            allowed="${ALLOWED[$pkg]}"
+            echo "::group::$pkg (allowed points lost: $allowed)"
+            if (cd "packages/$pkg" && pana --no-warning --exit-code-threshold "$allowed" .); then
+              echo "$pkg OK"
+            else
+              echo "::error title=Score regression::$pkg lost more than $allowed points"
+              failed+=("$pkg")
+            fi
+            echo "::endgroup::"
+          done
+
+          if [ ${#failed[@]} -gt 0 ]; then
+            echo "Packages below their score threshold: ${failed[*]}"
+            exit 1
+          fi
+          echo "All packages met their score thresholds."
