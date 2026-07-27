@@ -17,6 +17,6 @@ All notable changes to this monorepo are documented in this file.
 
 ### DX
 
-- `liquid_ui` — consent banner/sheet, GoRouter helpers, event inspector
+- `liquid_analytics_ui` — consent banner/sheet, GoRouter helpers, event inspector
 - `liquid_codegen` — YAML to typed `LiquidEvent` CLI
 - `examples/liquid_example` — interactive demo app

@@ -5,7 +5,7 @@ Interactive demo for the [liquid](../../README.md) monorepo.
 Shows:
 
 - typed events (`LiquidEvent`)
-- consent gate + banner / settings sheet (`liquid_ui`)
+- consent gate + banner / settings sheet (`liquid_analytics_ui`)
 - multi-sink fan-out with category mapping (fake sinks, no API keys)
 - middleware (`GlobalContext`, `PiiRedactor`)
 - GoRouter screen tracking (`LiquidGoRouterObserver`)

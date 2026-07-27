@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_analytics/liquid_analytics.dart';
-import 'package:liquid_ui/liquid_ui.dart';
+import 'package:liquid_analytics_ui/liquid_analytics_ui.dart';
 
 Future<void> _settle() => Future<void>.delayed(Duration.zero);
 

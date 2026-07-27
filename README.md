@@ -72,7 +72,7 @@ liquid combines all three:
 | [`liquid_mixpanel`](packages/liquid_mixpanel) | 0.1.0 | Mixpanel adapter (People, groups, opt-out) |
 | [`liquid_amplitude`](packages/liquid_amplitude) | 0.1.0 | Amplitude adapter (groups, EU, opt-out) |
 | [`liquid_segment`](packages/liquid_segment) | 0.1.0 | Segment as *one destination* (not a hub) |
-| [`liquid_ui`](packages/liquid_ui) | 0.1.0 | Consent widgets, inspector, GoRouter helpers |
+| [`liquid_analytics_ui`](packages/liquid_analytics_ui) | 0.1.0 | Consent widgets, inspector, GoRouter helpers |
 | [`liquid_codegen`](packages/liquid_codegen) | 0.1.0 | Optional YAML → typed `LiquidEvent` CLI |
 | [`liquid_example`](examples/liquid_example) | demo | Runnable shop demo (consent, inspector, fan-out) |
 
@@ -103,7 +103,7 @@ tested mapper.
 and optional JSON persistence; batch mode with count/timer flush policies;
 app-lifecycle flush on background.
 
-**M4 — DX (done):** GoRouter helper + path binding (`liquid_ui`), in-app event
+**M4 — DX (done):** GoRouter helper + path binding (`liquid_analytics_ui`), in-app event
 inspector with DevTools timeline events, consent banner/sheet kit, optional
 YAML → typed `LiquidEvent` codegen (`liquid_codegen`).
 

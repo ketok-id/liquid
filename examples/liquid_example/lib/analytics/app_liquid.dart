@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:liquid_analytics/liquid_analytics.dart';
-import 'package:liquid_ui/liquid_ui.dart';
+import 'package:liquid_analytics_ui/liquid_analytics_ui.dart';
 
 /// Shared analytics stack for the example app.
 ///

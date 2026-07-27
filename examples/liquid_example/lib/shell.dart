@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:liquid_analytics/liquid_analytics.dart';
-import 'package:liquid_ui/liquid_ui.dart';
+import 'package:liquid_analytics_ui/liquid_analytics_ui.dart';
 
 import 'analytics/app_liquid.dart';
 

@@ -1,7 +1,7 @@
 name: liquid_example
 description: >-
   Demo app for liquid — vendor-neutral Flutter analytics with consent,
-  multi-sink fan-out, and the liquid_ui inspector.
+  multi-sink fan-out, and the liquid_analytics_ui inspector.
 publish_to: none
 version: 0.1.0+1
 
@@ -16,7 +16,7 @@ dependencies:
     sdk: flutter
   go_router: ^17.0.0
   liquid_analytics: ^0.1.0
-  liquid_ui: ^0.1.0
+  liquid_analytics_ui: ^0.1.0
 
 dev_dependencies:
   flutter_test:

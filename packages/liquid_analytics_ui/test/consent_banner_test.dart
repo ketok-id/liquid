@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_analytics/liquid_analytics.dart';
-import 'package:liquid_ui/liquid_ui.dart';
+import 'package:liquid_analytics_ui/liquid_analytics_ui.dart';
 
 void main() {
   testWidgets('banner hides after accept', (tester) async {

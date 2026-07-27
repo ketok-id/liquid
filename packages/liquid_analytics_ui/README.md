@@ -1,4 +1,4 @@
-# liquid_ui
+# liquid_analytics_ui
 
 DX helpers for [`liquid_analytics`](../liquid_analytics):
 
@@ -11,7 +11,7 @@ DX helpers for [`liquid_analytics`](../liquid_analytics):
 ```yaml
 dependencies:
   liquid_analytics: ^0.1.0
-  liquid_ui: ^0.1.0
+  liquid_analytics_ui: ^0.1.0
   go_router: ^17.0.0   # if you use GoRouter helpers
 ```
 

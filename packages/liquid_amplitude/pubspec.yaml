@@ -6,6 +6,11 @@ version: 0.1.0
 license: MIT
 repository: https://github.com/ketok-id/liquid/tree/main/packages/liquid_amplitude
 issue_tracker: https://github.com/ketok-id/liquid/issues
+homepage: https://github.com/ketok-id/liquid
+topics:
+  - analytics
+  - amplitude
+  - flutter
 
 environment:
   sdk: ^3.6.0

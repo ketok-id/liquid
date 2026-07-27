@@ -122,7 +122,7 @@ Call `await liquid.flush()` anytime (also runs each sink's own `flush`).
 
 | Package | Purpose |
 |---|---|
-| [`liquid_ui`](../liquid_ui) | Consent banner/sheet, event inspector, GoRouter helpers |
+| [`liquid_analytics_ui`](../liquid_analytics_ui) | Consent banner/sheet, event inspector, GoRouter helpers |
 | [`liquid_codegen`](../liquid_codegen) | Optional YAML → typed `LiquidEvent` CLI |
 
 ## Testing
