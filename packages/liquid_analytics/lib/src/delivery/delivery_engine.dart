@@ -199,6 +199,18 @@ class DeliveryEngine {
         // Sink removed — drop the entry.
         continue;
       }
+      // Re-check consent. The queue outlives the decision that admitted the
+      // entry — and it is persisted, so a revocation can arrive in a later
+      // launch. Never deliver on a stale grant.
+      final decision = consent.decisionFor(entry.message.category);
+      if (decision == ConsentStatus.unknown) {
+        remaining.add(entry); // undecided again — hold, do not send
+        continue;
+      }
+      if (decision == ConsentStatus.denied ||
+          !consent.sinkAllowed(sink, entry.message.category)) {
+        continue; // revoked or re-routed since enqueue — drop for good
+      }
       try {
         await sink.deliver(entry.message);
         // success: drop

@@ -191,6 +191,171 @@ void main() {
     });
   });
 
+  group('consent is re-checked when the queue drains', () {
+    // Regression: consent was only evaluated when a message was emitted and
+    // when it was enqueued, never when the queue drained. A revocation that
+    // arrived while an event sat in the queue was ignored and the event
+    // shipped anyway — including across a restart, since the queue persists.
+
+    test('revoking consent drops an entry waiting for retry', () async {
+      final fake = FakeSink(failTimes: 1); // first attempt fails -> queued
+      final liquid = Liquid(
+        sinks: [fake],
+        consent: const ConsentPolicy(
+          defaults: {ConsentCategory.analytics: ConsentStatus.granted},
+        ),
+        delivery: const DeliveryOptions(
+          flushOnBackground: false,
+          flushPolicies: [],
+          initialBackoff: Duration.zero,
+        ),
+        onError: (_, __, ___) {},
+      );
+      await liquid.init();
+
+      liquid.track('sensitive');
+      await _settle(3);
+      expect(liquid.pendingDeliveryCount, 1, reason: 'queued for retry');
+
+      liquid.consent.deny(ConsentCategory.analytics);
+      await liquid.flush();
+
+      expect(fake.messages, isEmpty);
+      expect(liquid.pendingDeliveryCount, 0, reason: 'dropped, not held');
+      await liquid.dispose();
+    });
+
+    test('revoking consent drops batched entries', () async {
+      final fake = FakeSink();
+      final liquid = Liquid(
+        sinks: [fake],
+        consent: const ConsentPolicy(
+          defaults: {ConsentCategory.analytics: ConsentStatus.granted},
+        ),
+        delivery: const DeliveryOptions(
+          batchMode: true,
+          flushOnBackground: false,
+          flushPolicies: [],
+        ),
+      );
+      await liquid.init();
+
+      liquid.track('queued_while_granted');
+      await _settle(3);
+      expect(liquid.pendingDeliveryCount, 1);
+
+      liquid.consent.deny(ConsentCategory.analytics);
+      await liquid.flush();
+
+      expect(fake.messages, isEmpty);
+      expect(liquid.pendingDeliveryCount, 0);
+      await liquid.dispose();
+    });
+
+    test('a revoked grant is not honoured after a restart', () async {
+      String? blob;
+      final store = JsonDeliveryStore(
+        read: () => blob,
+        write: (json) => blob = json,
+      );
+      const granted = ConsentPolicy(
+        defaults: {ConsentCategory.analytics: ConsentStatus.granted},
+      );
+
+      final failing = FakeSink(id: 'a', failTimes: 1);
+      final first = Liquid(
+        sinks: [failing],
+        consent: granted,
+        delivery: DeliveryOptions(
+          store: store,
+          flushOnBackground: false,
+          flushPolicies: [],
+          initialBackoff: Duration.zero,
+        ),
+        onError: (_, __, ___) {},
+      );
+      await first.init();
+      first.track('sensitive');
+      await _settle(3);
+      expect(first.pendingDeliveryCount, 1);
+      await first.dispose();
+
+      // Next launch, with the user's revocation restored from storage.
+      final ok = FakeSink(id: 'a');
+      final second = Liquid(
+        sinks: [ok],
+        consent: const ConsentPolicy(
+          defaults: {ConsentCategory.analytics: ConsentStatus.denied},
+        ),
+        delivery: DeliveryOptions(
+          store: store,
+          flushOnBackground: false,
+          flushPolicies: [],
+          initialBackoff: Duration.zero,
+        ),
+      );
+      await second.init();
+      expect(second.pendingDeliveryCount, 1, reason: 'reloaded from store');
+
+      await second.flush();
+      expect(ok.messages, isEmpty);
+      await second.dispose();
+    });
+
+    test('an undecided category is held, not dropped, and replays', () async {
+      final fake = FakeSink(failTimes: 1);
+      final liquid = Liquid(
+        sinks: [fake],
+        consent: const ConsentPolicy(
+          defaults: {ConsentCategory.analytics: ConsentStatus.granted},
+        ),
+        delivery: const DeliveryOptions(
+          flushOnBackground: false,
+          flushPolicies: [],
+          initialBackoff: Duration.zero,
+        ),
+        onError: (_, __, ___) {},
+      );
+      await liquid.init();
+
+      liquid.track('held');
+      await _settle(3);
+      expect(liquid.pendingDeliveryCount, 1);
+
+      liquid.consent.reset(); // back to unknown
+      await liquid.flush();
+      expect(fake.messages, isEmpty, reason: 'undecided must not send');
+      expect(liquid.pendingDeliveryCount, 1, reason: 'held for a decision');
+
+      liquid.consent.grant(ConsentCategory.analytics);
+      await liquid.flush();
+      expect(fake.tracks.single.name, 'held');
+      await liquid.dispose();
+    });
+
+    test('necessary messages still drain while consent is unknown', () async {
+      final fake = FakeSink(failTimes: 1);
+      final liquid = Liquid(
+        sinks: [fake],
+        delivery: const DeliveryOptions(
+          flushOnBackground: false,
+          flushPolicies: [],
+          initialBackoff: Duration.zero,
+        ),
+        onError: (_, __, ___) {},
+      );
+      await liquid.init();
+
+      await liquid.reset(); // necessary category; first attempt fails
+      await _settle(3);
+      expect(liquid.pendingDeliveryCount, 1);
+
+      await liquid.flush();
+      expect(fake.messages.single.type, LiquidMessageType.reset);
+      await liquid.dispose();
+    });
+  });
+
   group('message json', () {
     test('LiquidMessage round-trips', () {
       final original = LiquidMessage(

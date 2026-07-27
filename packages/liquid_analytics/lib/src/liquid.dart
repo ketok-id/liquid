@@ -79,6 +79,9 @@ class Liquid {
   bool _initialized = false;
   bool _disposed = false;
 
+  /// Tail of the pipeline queue. See [_serialize].
+  Future<void> _chain = Future<void>.value();
+
   /// Initializes all sinks and starts the delivery engine. Safe to call more
   /// than once.
   Future<void> init() async {
@@ -160,14 +163,20 @@ class Liquid {
   Future<void> reset() async {
     _userId = null;
     _buffer.clear();
-    await _process(LiquidMessage(
-      type: LiquidMessageType.reset,
-      category: ConsentCategory.necessary,
-    ));
+    await _serialize(() => _process(LiquidMessage(
+          type: LiquidMessageType.reset,
+          category: ConsentCategory.necessary,
+        )));
   }
 
   /// Drains the offline/batch queue and flushes every sink to its backend.
-  Future<void> flush() => _engine.flush();
+  ///
+  /// Waits for in-flight pipeline work first, so events emitted immediately
+  /// before this call are included rather than racing it.
+  Future<void> flush() async {
+    await _chain;
+    await _engine.flush();
+  }
 
   /// Disposes the client, delivery engine and all sinks.
   Future<void> dispose() async {
@@ -175,6 +184,7 @@ class Liquid {
     _disposed = true;
     consent.removeListener(_onConsentChanged);
     consent.dispose();
+    await _chain; // let in-flight pipeline work reach the queue first
     await _engine.dispose();
     for (final sink in _sinks) {
       try {
@@ -193,7 +203,30 @@ class Liquid {
 
   void _emit(LiquidMessage message) {
     assert(_initialized, 'Call Liquid.init() before emitting events.');
-    unawaited(_process(message));
+    unawaited(_serialize(() => _process(message)));
+  }
+
+  /// Appends [work] to the pipeline queue, returning a future for *this* unit
+  /// of work.
+  ///
+  /// [LiquidMiddleware.apply] returns a `FutureOr`, so an asynchronous
+  /// middleware would otherwise let a later event overtake an earlier one and
+  /// reach the sinks out of order. Chaining preserves emission order, at the
+  /// cost of making the pipeline sequential: a slow sink delays the events
+  /// behind it. Use [DeliveryOptions.batchMode] for HTTP-heavy destinations so
+  /// [LiquidSink.deliver] returns quickly.
+  ///
+  /// The chain itself never carries an error — one failing message must not
+  /// poison every message after it.
+  Future<void> _serialize(Future<void> Function() work) {
+    final result = _chain.then((_) => work());
+    _chain = result.then<void>(
+      (_) {},
+      onError: (Object error, StackTrace stackTrace) {
+        debugPrint('[liquid] pipeline error: $error');
+      },
+    );
+    return result;
   }
 
   Future<void> _process(LiquidMessage message) async {
@@ -235,8 +268,9 @@ class Liquid {
     _buffer.clear();
     for (final message in pending) {
       // Re-run the gate: granted messages deliver now, still-unknown ones are
-      // re-buffered, denied ones are discarded.
-      unawaited(_deliver(message));
+      // re-buffered, denied ones are discarded. Serialized so the replay keeps
+      // the order the events were originally emitted in.
+      unawaited(_serialize(() => _deliver(message)));
     }
   }
 

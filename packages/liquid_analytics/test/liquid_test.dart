@@ -133,6 +133,79 @@ void main() {
     });
   });
 
+  group('ordering', () {
+    // Regression: _emit fired each message into the pipeline without waiting
+    // for the previous one, so any middleware that returned a real Future let
+    // later events overtake earlier ones and reach the sinks out of order.
+
+    test('async middleware preserves emission order', () async {
+      final fake = FakeSink();
+      final liquid = Liquid(
+        sinks: [fake],
+        consent: ConsentPolicy.allowAll,
+        middleware: [_SlowFirst()],
+      );
+      await liquid.init();
+
+      liquid.track('first');
+      liquid.track('second');
+      liquid.track('third');
+      await liquid.flush();
+
+      expect(fake.tracks.map((m) => m.name), ['first', 'second', 'third']);
+      await liquid.dispose();
+    });
+
+    test('a slow sink does not reorder events', () async {
+      final slow = _SlowSink();
+      final liquid = Liquid(sinks: [slow], consent: ConsentPolicy.allowAll);
+      await liquid.init();
+
+      for (var i = 0; i < 5; i++) {
+        liquid.track('e$i');
+      }
+      await liquid.flush();
+
+      expect(slow.seen, ['e0', 'e1', 'e2', 'e3', 'e4']);
+      await liquid.dispose();
+    });
+
+    test('consent replay preserves order', () async {
+      final fake = FakeSink();
+      final liquid = Liquid(sinks: [fake], middleware: [_SlowFirst()]);
+      await liquid.init();
+
+      liquid.track('a');
+      liquid.track('b');
+      liquid.track('c');
+      await _settle();
+      expect(fake.messages, isEmpty);
+
+      liquid.consent.grant(ConsentCategory.analytics);
+      await liquid.flush();
+
+      expect(fake.tracks.map((m) => m.name), ['a', 'b', 'c']);
+      await liquid.dispose();
+    });
+
+    test('a throwing middleware does not poison later events', () async {
+      final fake = FakeSink();
+      final liquid = Liquid(
+        sinks: [fake],
+        consent: ConsentPolicy.allowAll,
+        middleware: [_ThrowOnce()],
+      );
+      await liquid.init();
+
+      liquid.track('boom');
+      liquid.track('after');
+      await liquid.flush();
+
+      expect(fake.tracks.map((m) => m.name), ['after']);
+      await liquid.dispose();
+    });
+  });
+
   group('middleware', () {
     test('PiiRedactor scrubs configured fields', () async {
       final fake = FakeSink();
@@ -195,4 +268,47 @@ class _MarketingPing extends LiquidEvent {
 class _DropAll implements LiquidMiddleware {
   @override
   LiquidMessage? apply(LiquidMessage message) => null;
+}
+
+/// Stalls only the first message, so a broken pipeline reorders it to last.
+class _SlowFirst implements LiquidMiddleware {
+  bool _first = true;
+
+  @override
+  Future<LiquidMessage?> apply(LiquidMessage message) async {
+    if (_first) {
+      _first = false;
+      await Future<void>.delayed(const Duration(milliseconds: 40));
+    }
+    return message;
+  }
+}
+
+/// Delivers with a decreasing delay, so a concurrent pipeline inverts the order.
+class _SlowSink extends LiquidSink {
+  final List<String> seen = [];
+  int _delay = 25;
+
+  @override
+  String get id => 'slow';
+
+  @override
+  Future<void> deliver(LiquidMessage message) async {
+    await Future<void>.delayed(Duration(milliseconds: _delay));
+    if (_delay > 0) _delay -= 5;
+    seen.add(message.name ?? '');
+  }
+}
+
+class _ThrowOnce implements LiquidMiddleware {
+  bool _thrown = false;
+
+  @override
+  LiquidMessage apply(LiquidMessage message) {
+    if (!_thrown) {
+      _thrown = true;
+      throw StateError('middleware exploded');
+    }
+    return message;
+  }
 }
