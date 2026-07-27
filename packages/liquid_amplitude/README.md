@@ -47,6 +47,36 @@ await amplitude.isBuilt;
 final liquid = Liquid(sinks: [AmplitudeSink(amplitude: amplitude)]);
 ```
 
+## Typed events (recommended)
+
+The string API above is the quick path. A typed event keeps the name and
+property keys in one place, so the same definition feeds both event properties
+and the user/group properties Amplitude builds from traits:
+
+```dart
+class CheckoutStarted extends LiquidEvent {
+  const CheckoutStarted({required this.cartValue, required this.items});
+  final double cartValue;
+  final List<String> items;
+
+  @override
+  String get name => 'checkout_started';
+
+  @override
+  Map<String, Object?> get properties => {
+        'cart_value': cartValue,
+        'items': items, // nested lists/maps reach Amplitude intact
+      };
+}
+
+liquid.log(const CheckoutStarted(cartValue: 42, items: ['sku_1', 'sku_2']));
+```
+
+Override `category` to route an event to a different consent bucket (e.g.
+`ConsentCategory.marketing`). No build step is involved — these are plain
+classes. To generate them from a YAML schema instead, see
+[`liquid_codegen`](https://pub.dev/packages/liquid_codegen).
+
 ## Message mapping
 
 | liquid message | Amplitude call |

@@ -32,6 +32,37 @@ liquid.track('checkout_started', {'cart_value': 42.0, 'is_gift': true});
 liquid.consent.grant(ConsentCategory.analytics);
 ```
 
+## Typed events (recommended)
+
+The string API above is the quick path. A typed event keeps the name and
+property keys in one place — and for Firebase specifically, it pins the
+sanitizer-legal `snake_case` naming at the definition site instead of relying on
+every call site to get it right:
+
+```dart
+class CheckoutStarted extends LiquidEvent {
+  const CheckoutStarted({required this.cartValue, this.isGift = false});
+  final double cartValue;
+  final bool isGift;
+
+  @override
+  String get name => 'checkout_started'; // already Firebase-legal
+
+  @override
+  Map<String, Object?> get properties => {
+        'cart_value': cartValue,
+        'is_gift': isGift, // encoded as 1/0 by FirebaseEventMapper
+      };
+}
+
+liquid.log(const CheckoutStarted(cartValue: 42, isGift: true));
+```
+
+No build step is involved — it is a plain class. Override `category` to route an
+event to a different consent bucket (e.g. `ConsentCategory.marketing`). To
+generate these from a YAML schema instead, see
+[`liquid_codegen`](https://pub.dev/packages/liquid_codegen).
+
 ## Message mapping
 
 | liquid message | Firebase call |

@@ -50,6 +50,51 @@ final mixpanel = await Mixpanel.init(
 final liquid = Liquid(sinks: [MixpanelSink(mixpanel: mixpanel)]);
 ```
 
+## Typed events (recommended)
+
+The string API above is the quick path. A typed event keeps the name and
+property keys in one place, and lets an event declare its own consent
+category — useful when Mixpanel is mapped to `marketing` rather than
+`analytics`:
+
+```dart
+class CheckoutStarted extends LiquidEvent {
+  const CheckoutStarted({required this.cartValue, required this.items});
+  final double cartValue;
+  final List<String> items;
+
+  @override
+  String get name => 'checkout_started';
+
+  @override
+  Map<String, Object?> get properties => {
+        'cart_value': cartValue,
+        'items': items, // nested lists/maps reach Mixpanel intact
+      };
+}
+
+class PromoTapped extends LiquidEvent {
+  const PromoTapped({required this.campaign});
+  final String campaign;
+
+  @override
+  String get name => 'promo_tapped';
+
+  @override
+  ConsentCategory get category => ConsentCategory.marketing;
+
+  @override
+  Map<String, Object?> get properties => {'campaign': campaign};
+}
+
+liquid.log(const CheckoutStarted(cartValue: 42, items: ['sku_1', 'sku_2']));
+liquid.log(const PromoTapped(campaign: 'summer_sale')); // gated by marketing
+```
+
+No build step is involved — these are plain classes. To generate them from a
+YAML schema instead, see
+[`liquid_codegen`](https://pub.dev/packages/liquid_codegen).
+
 ## Message mapping
 
 | liquid message | Mixpanel call |

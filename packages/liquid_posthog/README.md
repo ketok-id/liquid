@@ -45,6 +45,53 @@ liquid.consent.grant(ConsentCategory.analytics);
 If PostHog is already initialized natively or via `Posthog().setup(...)`, omit
 `apiKey` and the sink will use the existing instance.
 
+## Typed events (recommended)
+
+The string API above is the quick path. A typed event keeps the name and
+property keys in one place, and PostHog preserves the nested shapes such an
+event naturally produces:
+
+```dart
+class CheckoutStarted extends LiquidEvent {
+  const CheckoutStarted({required this.cartValue, required this.items});
+  final double cartValue;
+  final List<String> items;
+
+  @override
+  String get name => 'checkout_started';
+
+  @override
+  Map<String, Object?> get properties => {
+        'cart_value': cartValue,
+        'items': items, // lists and nested maps reach PostHog intact
+      };
+}
+
+liquid.log(const CheckoutStarted(cartValue: 42, items: ['sku_1', 'sku_2']));
+```
+
+Override `category` to route an event to a different consent bucket:
+
+```dart
+class PromoTapped extends LiquidEvent {
+  const PromoTapped({required this.campaign});
+  final String campaign;
+
+  @override
+  String get name => 'promo_tapped';
+
+  @override
+  ConsentCategory get category => ConsentCategory.marketing;
+
+  @override
+  Map<String, Object?> get properties => {'campaign': campaign};
+}
+```
+
+No build step is involved — these are plain classes. To generate them from a
+YAML schema instead, see
+[`liquid_codegen`](https://pub.dev/packages/liquid_codegen).
+
 ## Message mapping
 
 Unlike Firebase, PostHog models liquid's full surface natively:

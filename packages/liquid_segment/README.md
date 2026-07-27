@@ -47,6 +47,38 @@ final analytics = createClient(Configuration('YOUR_WRITE_KEY'));
 final liquid = Liquid(sinks: [SegmentSink(analytics: analytics)]);
 ```
 
+## Typed events (recommended)
+
+The string API above is the quick path. A typed event keeps the name and
+property keys in one place — and because Segment is a peer sink rather than the
+hub, one definition fans out to Segment and every other adapter at once, with no
+per-destination call sites:
+
+```dart
+class CheckoutStarted extends LiquidEvent {
+  const CheckoutStarted({required this.cartValue, this.isGift = false});
+  final double cartValue;
+  final bool isGift;
+
+  @override
+  String get name => 'checkout_started';
+
+  @override
+  Map<String, Object?> get properties => {
+        'cart_value': cartValue,
+        'is_gift': isGift,
+      };
+}
+
+// Reaches Segment, and any peer sinks, from this single call.
+liquid.log(const CheckoutStarted(cartValue: 42, isGift: true));
+```
+
+Override `category` to route an event to a different consent bucket (e.g.
+`ConsentCategory.marketing`). No build step is involved — these are plain
+classes. To generate them from a YAML schema instead, see
+[`liquid_codegen`](https://pub.dev/packages/liquid_codegen).
+
 ## Message mapping
 
 Segment's Spec matches liquid 1:1:
