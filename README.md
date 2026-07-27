@@ -31,8 +31,9 @@ liquid combines all three:
 | Middleware / transforms | No | No | Yes | Limited | Yes |
 | **Built-in consent gate** | No | No | No | No | Yes |
 | Vendor-neutral (no hub) | Yes | Yes | No | Yes | Yes |
-| Batteries-included adapters | No | 2 | Several | No | Planned |
+| Batteries-included adapters | No | 2 | Several | No | Yes |
 | Offline buffer / retry | No | No | Yes | No | Yes |
+| Consent UI helpers | No | No | No | No | Yes |
 
 ## Architecture
 
@@ -73,8 +74,20 @@ liquid combines all three:
 | [`liquid_segment`](packages/liquid_segment) | 0.1.0 | Segment as *one destination* (not a hub) |
 | [`liquid_ui`](packages/liquid_ui) | 0.1.0 | Consent widgets, inspector, GoRouter helpers |
 | [`liquid_codegen`](packages/liquid_codegen) | 0.1.0 | Optional YAML → typed `LiquidEvent` CLI |
+| [`liquid_example`](examples/liquid_example) | demo | Runnable shop demo (consent, inspector, fan-out) |
 
 Pull only the adapters you use — the core has no provider SDK dependencies.
+
+## Example
+
+```bash
+flutter pub get
+cd examples/liquid_example
+flutter run
+```
+
+The demo uses fake sinks (no provider API keys). Accept consent, browse the
+catalog, open the debug inspector, and watch events fan out by category.
 
 ## Roadmap
 
@@ -93,6 +106,9 @@ app-lifecycle flush on background.
 **M4 — DX (done):** GoRouter helper + path binding (`liquid_ui`), in-app event
 inspector with DevTools timeline events, consent banner/sheet kit, optional
 YAML → typed `LiquidEvent` codegen (`liquid_codegen`).
+
+**Example + polish:** `examples/liquid_example` demo app, root LICENSE,
+CHANGELOG, CONTRIBUTING.
 
 ## Development
 

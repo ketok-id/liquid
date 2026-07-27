@@ -3,6 +3,7 @@ description: >-
   Optional YAML → typed LiquidEvent codegen for liquid_analytics. Generates
   sealed-class compatible event classes with no build_runner required.
 version: 0.1.0
+license: MIT
 repository: https://github.com/ketok-id/liquid/tree/main/packages/liquid_codegen
 issue_tracker: https://github.com/ketok-id/liquid/issues
 

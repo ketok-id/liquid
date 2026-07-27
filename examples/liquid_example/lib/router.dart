@@ -1,0 +1,47 @@
+import 'package:go_router/go_router.dart';
+import 'package:liquid_ui/liquid_ui.dart';
+
+import 'analytics/app_liquid.dart';
+import 'screens/cart_screen.dart';
+import 'screens/home_screen.dart';
+import 'screens/product_screen.dart';
+import 'screens/settings_screen.dart';
+import 'shell.dart';
+
+/// App router with liquid screen tracking via [LiquidGoRouterObserver].
+GoRouter createRouter() {
+  return GoRouter(
+    initialLocation: '/',
+    observers: [LiquidGoRouterObserver(AppLiquid.client)],
+    routes: [
+      ShellRoute(
+        builder: (context, state, child) => ExampleShell(child: child),
+        routes: [
+          GoRoute(
+            path: '/',
+            name: 'home',
+            builder: (context, state) => const HomeScreen(),
+          ),
+          GoRoute(
+            path: '/product/:sku',
+            name: 'product',
+            builder: (context, state) {
+              final sku = state.pathParameters['sku'] ?? 'unknown';
+              return ProductScreen(sku: sku);
+            },
+          ),
+          GoRoute(
+            path: '/cart',
+            name: 'cart',
+            builder: (context, state) => const CartScreen(),
+          ),
+          GoRoute(
+            path: '/settings',
+            name: 'settings',
+            builder: (context, state) => const SettingsScreen(),
+          ),
+        ],
+      ),
+    ],
+  );
+}

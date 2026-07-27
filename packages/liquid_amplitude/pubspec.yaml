@@ -3,6 +3,7 @@ description: >-
   Amplitude destination for liquid_analytics — product analytics with user and
   group properties, EU residency, and opt-out.
 version: 0.1.0
+license: MIT
 repository: https://github.com/ketok-id/liquid/tree/main/packages/liquid_amplitude
 issue_tracker: https://github.com/ketok-id/liquid/issues
 

@@ -3,6 +3,7 @@ description: >-
   DX widgets for liquid_analytics — consent banner kit, in-app event inspector,
   and GoRouter screen tracking.
 version: 0.1.0
+license: MIT
 repository: https://github.com/ketok-id/liquid/tree/main/packages/liquid_ui
 issue_tracker: https://github.com/ketok-id/liquid/issues
 

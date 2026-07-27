@@ -3,6 +3,7 @@ description: >-
   Mixpanel destination for liquid_analytics — product analytics with People
   and Group profiles, EU residency, and built-in opt-out.
 version: 0.1.0
+license: MIT
 repository: https://github.com/ketok-id/liquid/tree/main/packages/liquid_mixpanel
 issue_tracker: https://github.com/ketok-id/liquid/issues
 

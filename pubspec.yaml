@@ -18,6 +18,7 @@ workspace:
   - packages/liquid_segment
   - packages/liquid_ui
   - packages/liquid_codegen
+  - examples/liquid_example
 
 dev_dependencies:
   melos: ^7.0.0

@@ -186,11 +186,9 @@ class Liquid {
   }
 
   /// The number of messages currently held pending a consent decision.
-  @visibleForTesting
   int get bufferedCount => _buffer.length;
 
   /// The number of messages waiting in the offline / batch delivery queue.
-  @visibleForTesting
   int get pendingDeliveryCount => _engine.pendingCount;
 
   void _emit(LiquidMessage message) {

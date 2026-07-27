@@ -3,6 +3,7 @@ description: >-
   PostHog (product analytics, session replay, feature flags) destination for
   liquid_analytics.
 version: 0.1.0
+license: MIT
 repository: https://github.com/ketok-id/liquid/tree/main/packages/liquid_posthog
 issue_tracker: https://github.com/ketok-id/liquid/issues
 

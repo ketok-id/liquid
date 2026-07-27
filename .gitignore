@@ -4,9 +4,13 @@
 build/
 .flutter-plugins
 .flutter-plugins-dependencies
+**/Generated.xcconfig
+**/flutter_export_environment.sh
+**/Flutter.podspec
 
-# Library packages do not commit their lockfile; the workspace root does.
+# Library / example packages do not commit their lockfile; the workspace root does.
 packages/*/pubspec.lock
+examples/*/pubspec.lock
 
 # IDE / tooling
 .idea/
