@@ -19,6 +19,7 @@ class DeliveryOptions {
     this.maxQueueSize = 1000,
     this.retryInterval = const Duration(seconds: 30),
     this.flushOnBackground = true,
+    this.persistDebounce = const Duration(milliseconds: 200),
   })  : assert(maxAttempts >= 1),
         assert(maxQueueSize >= 1);
 
@@ -55,6 +56,18 @@ class DeliveryOptions {
 
   /// When `true`, [Liquid.flush] runs when the app is paused or detached.
   final bool flushOnBackground;
+
+  /// How long to coalesce queue writes before persisting to [store].
+  ///
+  /// [DeliveryStore.save] replaces the whole queue, so writing on every enqueue
+  /// costs O(n) per event and O(n²) across a burst of failures — precisely the
+  /// outage the queue exists to survive. Debouncing collapses a burst into one
+  /// write.
+  ///
+  /// The queue is always written on dispose and after a flush, so the exposure
+  /// is limited to a hard process kill within this window. Set to
+  /// [Duration.zero] for write-through persistence.
+  final Duration persistDebounce;
 
   /// Effective policies after applying defaults for [batchMode].
   List<FlushPolicy> resolvePolicies() {

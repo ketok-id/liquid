@@ -7,8 +7,23 @@ import '../model/liquid_message.dart';
 /// Policies are cooperative: the first one that sets [shouldFlush] to `true`
 /// triggers a flush; every policy is then [reset].
 abstract class FlushPolicy {
+  bool _shouldFlush = false;
+
+  /// Set by the delivery engine so a policy can wake it the moment a flush is
+  /// due. Not intended to be assigned by policy implementations.
+  void Function()? onFlushRequested;
+
   /// When `true`, the engine should flush pending deliveries.
-  bool shouldFlush = false;
+  ///
+  /// Assigning `true` notifies the engine immediately — policies are never
+  /// polled, so a policy that is idle costs nothing.
+  bool get shouldFlush => _shouldFlush;
+
+  set shouldFlush(bool value) {
+    if (_shouldFlush == value) return;
+    _shouldFlush = value;
+    if (value) onFlushRequested?.call();
+  }
 
   /// Called once when the policy is attached to a running client.
   void start() {}

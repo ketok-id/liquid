@@ -41,9 +41,11 @@ class DeliveryEngine {
   final List<QueuedEntry> _queue = [];
   late final List<FlushPolicy> _policies = options.resolvePolicies();
   LifecycleFlusher? _lifecycle;
-  Timer? _policyPoll;
   bool _started = false;
-  bool _flushing = false;
+  Future<void>? _flushInFlight;
+  Future<void>? _flushFollowUp;
+  Timer? _persistTimer;
+  bool _persistDirty = false;
 
   static int _idSeq = 0;
 
@@ -61,20 +63,16 @@ class DeliveryEngine {
     _started = true;
 
     final loaded = await _store.load();
-    _queue
-      ..clear()
-      ..addAll(loaded);
+    // Prepend rather than replace: in release builds the `init()` assert in
+    // Liquid is stripped, so events can already be queued by the time start()
+    // runs. Stored entries are older, so they go first.
+    _queue.insertAll(0, loaded);
 
     for (final policy in _policies) {
+      // Policies wake the engine directly instead of being polled.
+      policy.onFlushRequested = _onPolicyRequestedFlush;
       policy.start();
     }
-
-    // Poll policies that set flags asynchronously (timers).
-    _policyPoll = Timer.periodic(const Duration(milliseconds: 250), (_) {
-      if (_policies.any((p) => p.shouldFlush)) {
-        unawaited(flush());
-      }
-    });
 
     if (options.flushOnBackground) {
       _lifecycle = LifecycleFlusher(onFlush: flush)..bind();
@@ -111,9 +109,25 @@ class DeliveryEngine {
   }
 
   /// Drains due queue entries and calls [LiquidSink.flush] on every sink.
-  Future<void> flush() async {
-    if (_flushing) return;
-    _flushing = true;
+  ///
+  /// Safe to call concurrently. A call made while a flush is already running
+  /// does not no-op: it schedules exactly one follow-up pass, so entries queued
+  /// after the running flush began are still drained before the returned future
+  /// completes. Every caller that arrives mid-flush shares that follow-up.
+  Future<void> flush() {
+    final running = _flushInFlight;
+    if (running == null) {
+      final future = _runFlush();
+      _flushInFlight = future;
+      return future;
+    }
+    return _flushFollowUp ??= running.then((_) {
+      _flushFollowUp = null;
+      return flush();
+    });
+  }
+
+  Future<void> _runFlush() async {
     try {
       await _drainQueue();
       for (final sink in _sinks) {
@@ -126,21 +140,28 @@ class DeliveryEngine {
       for (final policy in _policies) {
         policy.reset();
       }
+      // A flush is a durability point: never leave a drained queue only in
+      // memory behind a pending debounce.
+      await _persistNow();
     } finally {
-      _flushing = false;
+      _flushInFlight = null;
     }
+  }
+
+  void _onPolicyRequestedFlush() {
+    if (!_started) return;
+    unawaited(flush());
   }
 
   /// Stops timers/lifecycle and persists the queue.
   Future<void> dispose() async {
-    _policyPoll?.cancel();
-    _policyPoll = null;
     _lifecycle?.unbind();
     _lifecycle = null;
     for (final policy in _policies) {
+      policy.onFlushRequested = null;
       policy.stop();
     }
-    await _persist();
+    await _persistNow();
   }
 
   List<LiquidSink> _targetsFor(LiquidMessage message) {
@@ -181,15 +202,20 @@ class DeliveryEngine {
     while (_queue.length > options.maxQueueSize) {
       _queue.removeAt(0);
     }
-    await _persist();
+    _schedulePersist();
   }
 
   Future<void> _drainQueue() async {
     if (_queue.isEmpty) return;
     final now = DateTime.now();
     final remaining = <QueuedEntry>[];
+    // Draining awaits each sink, so events can be enqueued while it runs. Work
+    // from a snapshot and re-attach later arrivals at the end, or they would be
+    // discarded by the rebuild below.
+    final snapshot = List<QueuedEntry>.of(_queue);
+    final snapshotIds = {for (final entry in snapshot) entry.id};
 
-    for (final entry in List<QueuedEntry>.of(_queue)) {
+    for (final entry in snapshot) {
       if (!entry.isDue(now)) {
         remaining.add(entry);
         continue;
@@ -233,10 +259,13 @@ class DeliveryEngine {
       }
     }
 
+    final arrivedDuringDrain =
+        _queue.where((entry) => !snapshotIds.contains(entry.id)).toList();
     _queue
       ..clear()
-      ..addAll(remaining);
-    await _persist();
+      ..addAll(remaining)
+      ..addAll(arrivedDuringDrain);
+    _schedulePersist();
   }
 
   void _onEvent(LiquidMessage message) {
@@ -245,5 +274,37 @@ class DeliveryEngine {
     }
   }
 
-  Future<void> _persist() => _store.save(List.unmodifiable(_queue));
+  /// Marks the queue dirty and schedules a write.
+  ///
+  /// [DeliveryStore.save] replaces the whole queue, so persisting on every
+  /// enqueue is O(n) per event and O(n²) across a burst of failures — exactly
+  /// the outage the queue exists to survive. Debouncing collapses a burst into
+  /// a single write. [DeliveryOptions.persistDebounce] of [Duration.zero]
+  /// restores write-through behaviour.
+  void _schedulePersist() {
+    _persistDirty = true;
+    final debounce = options.persistDebounce;
+    if (debounce == Duration.zero) {
+      unawaited(_persist());
+      return;
+    }
+    _persistTimer ??= Timer(debounce, () {
+      _persistTimer = null;
+      unawaited(_persist());
+    });
+  }
+
+  /// Writes the queue now if anything changed since the last write.
+  Future<void> _persist() async {
+    if (!_persistDirty) return;
+    _persistDirty = false;
+    await _store.save(List.unmodifiable(_queue));
+  }
+
+  /// Cancels any pending debounce and writes immediately.
+  Future<void> _persistNow() async {
+    _persistTimer?.cancel();
+    _persistTimer = null;
+    await _persist();
+  }
 }

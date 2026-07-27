@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.2.1
+
+Delivery-engine hardening. No public API changes; one new optional option.
+
+- **Fixed: events enqueued during a flush could be silently dropped.** The
+  drain worked from a snapshot and then rebuilt the queue from it, so anything
+  enqueued while it awaited a slow sink was discarded. Later arrivals are now
+  re-attached. This could lose events on any sink slow enough to overlap an
+  enqueue, and is the most significant fix in this release.
+- **Fixed: `flush()` no longer no-ops when called concurrently.** It previously
+  returned an already-completed future, so `await liquid.flush()` could return
+  before anything was flushed — including on the app-backgrounding path. A call
+  made mid-flush now schedules exactly one follow-up pass and every such caller
+  shares it.
+- **Removed the 250 ms polling timer.** The engine polled every flush policy
+  four times a second for the life of the process. `FlushPolicy.shouldFlush` is
+  now a notifying setter, so policies wake the engine the moment a flush is due
+  and an idle client costs nothing. Custom policies that assign `shouldFlush`
+  directly keep working unchanged.
+- **Queue writes are debounced.** `DeliveryStore.save` replaces the whole queue,
+  so persisting per enqueue was O(n) per event and O(n²) across a burst —
+  exactly the outage the queue exists to survive. Tune with the new
+  `DeliveryOptions.persistDebounce` (default 200 ms; `Duration.zero` restores
+  write-through). The queue is always written on flush and on dispose.
+- **Fixed: events emitted before `init()` are no longer discarded.** The
+  `assert` guarding this is stripped in release builds, and `start()` then
+  replaced the queue with the stored one. Loaded entries are now merged ahead of
+  anything already queued.
+
 ## 0.2.0
 
 Two breaking behaviour changes. Both make the library fail safe rather than
