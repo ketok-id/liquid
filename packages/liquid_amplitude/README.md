@@ -8,8 +8,8 @@ group properties, US/EU residency, and client-side opt-out.
 
 ```yaml
 dependencies:
-  liquid_analytics: ^0.1.1
-  liquid_amplitude: ^0.1.1
+  liquid_analytics: ^0.2.0
+  liquid_amplitude: ^0.2.0
 ```
 
 ## Use

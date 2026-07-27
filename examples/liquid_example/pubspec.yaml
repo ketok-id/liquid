@@ -15,8 +15,9 @@ dependencies:
   flutter:
     sdk: flutter
   go_router: ^17.0.0
-  liquid_analytics: ^0.1.1
-  liquid_analytics_ui: ^0.1.1
+  liquid_analytics: ^0.2.0
+  liquid_analytics_ui: ^0.2.0
+  liquid_go_router: ^0.2.0
 
 dev_dependencies:
   flutter_test:

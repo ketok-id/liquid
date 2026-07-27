@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.2.0
+
+Two breaking behaviour changes. Both make the library fail safe rather than
+fail open; neither changes a type signature.
+
+- **BREAKING — `ConsentPolicy.map` is now an explicit allowlist.** Previously a
+  category with no entry in the map was delivered to *every* capable sink. Now
+  a non-empty map means a category with no entry reaches **no** sink, so
+  forgetting to map a category withholds data instead of broadcasting it. An
+  entirely empty map still means "routing is not configured" and every capable
+  sink stays eligible, so `ConsentPolicy.allowAll` and the default policy
+  behave as before. Debug builds log a one-time warning per unmapped category.
+
+  *Migration:* if you pass a non-empty `map`, add an entry for every category
+  you emit.
+
+- **BREAKING — `PiiRedactor` now recurses.** Redacted keys were matched only at
+  the top level of `properties` and `traits`, so `{'user': {'email': ...}}`
+  reached every destination that forwards nested structures (PostHog, Mixpanel,
+  Amplitude, Segment). Keys are now matched at any depth, including inside maps
+  held in lists.
+
+  *Migration:* none required, but expect more values to be redacted. Iterables
+  are normalized to lists, which is what the provider mappers already did.
+
 ## 0.1.1
 
 Two correctness fixes in the consent gate and the event pipeline. Both are

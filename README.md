@@ -66,14 +66,15 @@ liquid combines all three:
 
 | Package | Status | Purpose |
 |---|---|---|
-| [`liquid_analytics`](packages/liquid_analytics) | 0.1.0 | Core: client, events, consent, middleware, sinks |
-| [`liquid_firebase`](packages/liquid_firebase) | 0.1.0 | Firebase / GA4 adapter |
-| [`liquid_posthog`](packages/liquid_posthog) | 0.1.0 | PostHog adapter (analytics, replay, flags) |
-| [`liquid_mixpanel`](packages/liquid_mixpanel) | 0.1.0 | Mixpanel adapter (People, groups, opt-out) |
-| [`liquid_amplitude`](packages/liquid_amplitude) | 0.1.0 | Amplitude adapter (groups, EU, opt-out) |
-| [`liquid_segment`](packages/liquid_segment) | 0.1.0 | Segment as *one destination* (not a hub) |
-| [`liquid_analytics_ui`](packages/liquid_analytics_ui) | 0.1.0 | Consent widgets, inspector, GoRouter helpers |
-| [`liquid_codegen`](packages/liquid_codegen) | 0.1.0 | Optional YAML → typed `LiquidEvent` CLI |
+| [`liquid_analytics`](packages/liquid_analytics) | 0.2.0 | Core: client, events, consent, middleware, sinks |
+| [`liquid_firebase`](packages/liquid_firebase) | 0.2.0 | Firebase / GA4 adapter |
+| [`liquid_posthog`](packages/liquid_posthog) | 0.2.0 | PostHog adapter (analytics, replay, flags) |
+| [`liquid_mixpanel`](packages/liquid_mixpanel) | 0.2.0 | Mixpanel adapter (People, groups, opt-out) |
+| [`liquid_amplitude`](packages/liquid_amplitude) | 0.2.0 | Amplitude adapter (groups, EU, opt-out) |
+| [`liquid_segment`](packages/liquid_segment) | 0.2.0 | Segment as *one destination* (not a hub) |
+| [`liquid_analytics_ui`](packages/liquid_analytics_ui) | 0.2.0 | Consent banner/sheet widgets + event inspector |
+| [`liquid_go_router`](packages/liquid_go_router) | 0.2.0 | GoRouter screen tracking (separate, so the UI kit stays go_router-free) |
+| [`liquid_codegen`](packages/liquid_codegen) | 0.1.1 | Optional YAML → typed `LiquidEvent` CLI |
 | [`liquid_example`](examples/liquid_example) | demo | Runnable shop demo (consent, inspector, fan-out) |
 
 Pull only the adapters you use — the core has no provider SDK dependencies.
@@ -84,12 +85,12 @@ Pull only the adapters you use — the core has no provider SDK dependencies.
 
 ```yaml
 dependencies:
-  liquid_analytics: ^0.1.1
+  liquid_analytics: ^0.2.0
   # Pick only the adapters you need:
-  liquid_firebase: ^0.1.1
-  liquid_posthog: ^0.1.1
+  liquid_firebase: ^0.2.0
+  liquid_posthog: ^0.2.0
   # Optional UI helpers (banner, sheet, GoRouter, inspector):
-  liquid_analytics_ui: ^0.1.1
+  liquid_analytics_ui: ^0.2.0
   # Optional typed-event codegen (dev only):
   # liquid_codegen: ^0.1.0
 ```

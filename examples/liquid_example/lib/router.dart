@@ -1,5 +1,5 @@
 import 'package:go_router/go_router.dart';
-import 'package:liquid_analytics_ui/liquid_analytics_ui.dart';
+import 'package:liquid_go_router/liquid_go_router.dart';
 
 import 'analytics/app_liquid.dart';
 import 'screens/cart_screen.dart';

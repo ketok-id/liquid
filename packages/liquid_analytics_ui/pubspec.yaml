@@ -1,8 +1,8 @@
 name: liquid_analytics_ui
 description: >-
-  DX widgets for liquid_analytics — consent banner kit, in-app event inspector,
-  and GoRouter screen tracking.
-version: 0.1.1
+  DX widgets for liquid_analytics — consent banner kit and in-app event
+  inspector.
+version: 0.2.0
 license: MIT
 repository: https://github.com/ketok-id/liquid/tree/main/packages/liquid_analytics_ui
 issue_tracker: https://github.com/ketok-id/liquid/issues
@@ -22,8 +22,7 @@ resolution: workspace
 dependencies:
   flutter:
     sdk: flutter
-  go_router: ^17.0.0
-  liquid_analytics: ^0.1.1
+  liquid_analytics: ^0.2.0
   meta: ^1.15.0
 
 dev_dependencies:

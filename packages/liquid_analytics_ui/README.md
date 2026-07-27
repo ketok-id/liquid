@@ -2,7 +2,6 @@
 
 DX helpers for [`liquid_analytics`](../liquid_analytics):
 
-- **GoRouter** screen tracking
 - **Consent banner / sheet** widgets
 - **In-app event inspector** + DevTools timeline events
 
@@ -10,29 +9,10 @@ DX helpers for [`liquid_analytics`](../liquid_analytics):
 
 ```yaml
 dependencies:
-  liquid_analytics: ^0.1.1
-  liquid_analytics_ui: ^0.1.1
-  go_router: ^17.0.0   # if you use GoRouter helpers
+  liquid_analytics: ^0.2.0
+  liquid_analytics_ui: ^0.2.0
 ```
 
-## GoRouter
-
-```dart
-final liquid = Liquid(sinks: [...], ...);
-await liquid.init();
-
-// Option A — route names (GoRoute.name)
-final router = GoRouter(
-  observers: [LiquidGoRouterObserver(liquid)],
-  routes: [
-    GoRoute(path: '/', name: 'home', builder: ...),
-    GoRoute(path: '/cart', name: 'cart', builder: ...),
-  ],
-);
-
-// Option B — full matched path (/product/42)
-final binding = LiquidGoRouterBinding(liquid, router)..attach();
-```
 
 ## Consent banner kit
 

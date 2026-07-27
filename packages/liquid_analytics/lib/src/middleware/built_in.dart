@@ -19,12 +19,18 @@ class GlobalContext implements LiquidMiddleware {
 }
 
 /// Replaces the values of sensitive keys in `properties` and `traits` so PII
-/// never reaches a provider. Redaction happens by exact key match.
+/// never reaches a provider.
+///
+/// Keys are matched exactly, but the walk is **recursive**: a redacted key is
+/// caught at any depth, including inside nested maps and inside maps held in
+/// lists. Most destinations (PostHog, Mixpanel, Amplitude, Segment) forward
+/// nested structures verbatim, so a top-level-only scrub would leak
+/// `{'user': {'email': …}}`.
 class PiiRedactor implements LiquidMiddleware {
   /// Redacts the given [fields], substituting [replacement].
   PiiRedactor({required this.fields, this.replacement = '[redacted]'});
 
-  /// The property/trait keys to redact.
+  /// The property/trait keys to redact, matched at any nesting depth.
   final Set<String> fields;
 
   /// The value substituted for redacted fields.
@@ -34,8 +40,27 @@ class PiiRedactor implements LiquidMiddleware {
     if (source.isEmpty || fields.isEmpty) return source;
     return {
       for (final entry in source.entries)
-        entry.key: fields.contains(entry.key) ? replacement : entry.value,
+        entry.key:
+            fields.contains(entry.key) ? replacement : _scrubValue(entry.value),
     };
+  }
+
+  /// Recurses through nested maps and lists so nothing hides below the surface.
+  Object? _scrubValue(Object? value) {
+    if (value is Map) {
+      return {
+        for (final entry in value.entries)
+          entry.key.toString(): fields.contains(entry.key.toString())
+              ? replacement
+              : _scrubValue(entry.value),
+      };
+    }
+    // Covers List and Set; String is not an Iterable in Dart, so it is safe.
+    // Every provider mapper already normalizes iterables to lists downstream.
+    if (value is Iterable) {
+      return value.map(_scrubValue).toList();
+    }
+    return value;
   }
 
   @override

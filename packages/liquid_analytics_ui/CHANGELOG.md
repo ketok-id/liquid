@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.0
+
+- **BREAKING — GoRouter helpers moved to `liquid_go_router`.**
+  `LiquidGoRouterObserver` and `LiquidGoRouterBinding` are no longer exported
+  from this package, and `go_router` is no longer a dependency — the consent
+  banner and inspector no longer drag it in.
+
+  *Migration:* add `liquid_go_router: ^0.2.0` and change the import to
+  `package:liquid_go_router/liquid_go_router.dart`. The classes are unchanged.
+
+- Requires `liquid_analytics` ^0.2.0.
+
 ## 0.1.1
 
 - Now requires `liquid_analytics` ^0.1.1, which fixes two correctness bugs in

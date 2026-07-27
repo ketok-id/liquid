@@ -1,5 +1,5 @@
-// DX widgets for liquid_analytics: a consent banner, an in-app event
-// inspector, and GoRouter screen tracking.
+// DX widgets for liquid_analytics: a consent banner and an in-app event
+// inspector. (GoRouter screen tracking lives in `liquid_go_router`.)
 import 'package:flutter/material.dart';
 import 'package:liquid_analytics/liquid_analytics.dart';
 import 'package:liquid_analytics_ui/liquid_analytics_ui.dart';
@@ -32,8 +32,8 @@ class ExampleApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      // Automatic screen tracking. With GoRouter, use:
-      //   GoRouter(observers: [LiquidGoRouterObserver(liquid)])
+      // Automatic screen tracking. For GoRouter apps, use
+      // LiquidGoRouterObserver from the liquid_go_router package.
       navigatorObservers: [LiquidNavigatorObserver(liquid)],
       home: Scaffold(
         appBar: AppBar(title: const Text('liquid_analytics_ui')),

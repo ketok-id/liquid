@@ -41,8 +41,11 @@ class ConsentPolicy {
   /// `false`, unknown is treated as granted (opt-out).
   final bool requireOptIn;
 
-  /// Maps a category to the ids of the sinks that belong to it. If a category
-  /// has no entry, every capable sink is eligible for that category.
+  /// Maps a category to the ids of the sinks that belong to it.
+  ///
+  /// Once this map is non-empty it acts as an explicit allowlist: a category
+  /// with no entry reaches **no** sink. Leave it empty to disable category
+  /// routing and let every capable sink receive everything.
   final Map<ConsentCategory, List<String>> map;
 
   /// When `true`, events emitted while a category is still [ConsentStatus.unknown]
@@ -116,11 +119,40 @@ class ConsentController extends ChangeNotifier {
 
   /// Whether [sink] is eligible to receive events of [category], per the
   /// category→sink map. Necessary events go to every capable sink.
+  ///
+  /// A non-empty [ConsentPolicy.map] is an **explicit allowlist**: a category
+  /// with no entry routes to no sink at all. This fails closed, so forgetting
+  /// to map a category withholds data rather than broadcasting it everywhere.
+  ///
+  /// An entirely empty map means category routing is not configured, and every
+  /// capable sink is eligible — this is what [ConsentPolicy.allowAll] and the
+  /// default policy rely on.
   bool sinkAllowed(LiquidSink sink, ConsentCategory category) {
     if (category == ConsentCategory.necessary) return true;
+    if (policy.map.isEmpty) return true; // routing not configured at all
     final ids = policy.map[category];
-    if (ids == null || ids.isEmpty) return true;
+    if (ids == null || ids.isEmpty) {
+      _warnUnmapped(category);
+      return false; // fail closed
+    }
     return ids.contains(sink.id);
+  }
+
+  final Set<ConsentCategory> _warnedUnmapped = {};
+
+  /// Warns once per category, in debug only, so a fail-closed drop is visible
+  /// instead of silent.
+  void _warnUnmapped(ConsentCategory category) {
+    assert(() {
+      if (_warnedUnmapped.add(category)) {
+        debugPrint(
+          '[liquid] ConsentPolicy.map has no entry for "${category.name}", so '
+          'events in that category reach no sink. Add an entry for it, or '
+          'leave the map empty to disable category routing entirely.',
+        );
+      }
+      return true;
+    }());
   }
 
   void _set(ConsentCategory category, ConsentStatus status) {

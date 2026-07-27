@@ -131,6 +131,64 @@ void main() {
       expect(mixpanel.tracks, hasLength(1));
       expect(firebase.tracks, isEmpty);
     });
+
+    test('a non-empty map is an allowlist: unmapped categories reach no sink',
+        () async {
+      final firebase = FakeSink(id: 'firebase');
+      final mixpanel = FakeSink(id: 'mixpanel');
+      final liquid = Liquid(
+        sinks: [firebase, mixpanel],
+        consent: const ConsentPolicy(
+          requireOptIn: false,
+          map: {
+            // `marketing` is deliberately not mapped.
+            ConsentCategory.analytics: ['firebase'],
+          },
+        ),
+      );
+      await liquid.init();
+
+      liquid.track('page_view'); // analytics -> firebase only
+      liquid.log(const _MarketingPing()); // unmapped -> nowhere
+      await liquid.flush();
+
+      expect(firebase.tracks.map((m) => m.name), ['page_view']);
+      expect(mixpanel.tracks, isEmpty);
+      await liquid.dispose();
+    });
+
+    test('an empty map leaves routing off and every sink is eligible',
+        () async {
+      final a = FakeSink(id: 'a');
+      final b = FakeSink(id: 'b');
+      final liquid = Liquid(sinks: [a, b], consent: ConsentPolicy.allowAll);
+      await liquid.init();
+
+      liquid.log(const _MarketingPing());
+      await liquid.flush();
+
+      expect(a.tracks, hasLength(1));
+      expect(b.tracks, hasLength(1));
+      await liquid.dispose();
+    });
+
+    test('necessary messages ignore the allowlist', () async {
+      final fake = FakeSink(id: 'unmapped_sink');
+      final liquid = Liquid(
+        sinks: [fake],
+        consent: const ConsentPolicy(
+          requireOptIn: false,
+          map: {
+            ConsentCategory.analytics: ['someone_else'],
+          },
+        ),
+      );
+      await liquid.init();
+
+      await liquid.reset(); // necessary category
+      expect(fake.messages.single.type, LiquidMessageType.reset);
+      await liquid.dispose();
+    });
   });
 
   group('ordering', () {
@@ -223,6 +281,70 @@ void main() {
 
       expect(fake.tracks.single.properties['email'], '[redacted]');
       expect(fake.tracks.single.properties['plan'], 'pro');
+    });
+
+    test('PiiRedactor reaches nested maps and lists', () async {
+      final fake = FakeSink();
+      final liquid = Liquid(
+        sinks: [fake],
+        consent: ConsentPolicy.allowAll,
+        middleware: [
+          PiiRedactor(fields: {'email', 'phone'})
+        ],
+      );
+      await liquid.init();
+
+      liquid.track('signup', {
+        'plan': 'pro',
+        'user': {
+          'email': 'a@b.com',
+          'nested': {'phone': '+123', 'city': 'Jakarta'},
+        },
+        'contacts': [
+          {'email': 'c@d.com', 'name': 'Dana'},
+          {'name': 'Sam'},
+        ],
+      });
+      await liquid.flush();
+
+      final props = fake.tracks.single.properties;
+      final user = props['user']! as Map<String, Object?>;
+      final nested = user['nested']! as Map<String, Object?>;
+      final contacts = props['contacts']! as List<Object?>;
+
+      expect(props['plan'], 'pro');
+      expect(user['email'], '[redacted]');
+      expect(nested['phone'], '[redacted]');
+      expect(nested['city'], 'Jakarta', reason: 'untouched keys survive');
+      expect((contacts.first! as Map)['email'], '[redacted]');
+      expect((contacts.first! as Map)['name'], 'Dana');
+      expect((contacts.last! as Map)['name'], 'Sam');
+
+      await liquid.dispose();
+    });
+
+    test('PiiRedactor also scrubs identify traits at depth', () async {
+      final fake = FakeSink();
+      final liquid = Liquid(
+        sinks: [fake],
+        consent: ConsentPolicy.allowAll,
+        middleware: [
+          PiiRedactor(fields: {'email'})
+        ],
+      );
+      await liquid.init();
+
+      liquid.identify('u1', {
+        'profile': {'email': 'a@b.com', 'plan': 'pro'},
+      });
+      await liquid.flush();
+
+      final traits = fake.messages.single.traits;
+      final profile = traits['profile']! as Map<String, Object?>;
+      expect(profile['email'], '[redacted]');
+      expect(profile['plan'], 'pro');
+
+      await liquid.dispose();
     });
 
     test('returning null drops the event', () async {

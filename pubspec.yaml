@@ -17,6 +17,7 @@ workspace:
   - packages/liquid_amplitude
   - packages/liquid_segment
   - packages/liquid_analytics_ui
+  - packages/liquid_go_router
   - packages/liquid_codegen
   - examples/liquid_example
 

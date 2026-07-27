@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0
+
+- Requires `liquid_analytics` ^0.2.0, which makes `ConsentPolicy.map` an
+  explicit allowlist (an unmapped category now reaches no sink) and makes
+  `PiiRedactor` recurse into nested maps and lists. See the `liquid_analytics`
+  changelog for migration notes.
+
 ## 0.1.1
 
 - Now requires `liquid_analytics` ^0.1.1, which fixes two correctness bugs in

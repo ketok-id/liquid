@@ -1,0 +1,32 @@
+name: liquid_go_router
+description: >-
+  GoRouter screen tracking for liquid_analytics — emit a liquid `screen` event
+  on every route change, by route name or by matched path.
+version: 0.2.0
+license: MIT
+repository: https://github.com/ketok-id/liquid/tree/main/packages/liquid_go_router
+issue_tracker: https://github.com/ketok-id/liquid/issues
+homepage: https://github.com/ketok-id/liquid
+topics:
+  - analytics
+  - flutter
+  - go-router
+  - navigation
+
+environment:
+  sdk: ^3.6.0
+  flutter: ">=3.24.0"
+
+resolution: workspace
+
+dependencies:
+  flutter:
+    sdk: flutter
+  go_router: ^17.0.0
+  liquid_analytics: ^0.2.0
+  meta: ^1.15.0
+
+dev_dependencies:
+  flutter_lints: ^5.0.0
+  flutter_test:
+    sdk: flutter

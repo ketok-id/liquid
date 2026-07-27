@@ -71,6 +71,29 @@ ListenableBuilder(
 );
 ```
 
+### Routing categories to sinks
+
+`ConsentPolicy.map` decides which sinks may receive which category. **A
+non-empty map is an explicit allowlist** — a category with no entry reaches no
+sink at all:
+
+```dart
+ConsentPolicy(
+  map: {
+    ConsentCategory.analytics: ['firebase', 'posthog'],
+    ConsentCategory.marketing: ['mixpanel'],
+    // `personalization` is unmapped -> those events go nowhere.
+  },
+);
+```
+
+This fails closed on purpose: forgetting a category withholds data instead of
+broadcasting it everywhere. Debug builds log a one-time warning naming any
+category that was dropped this way.
+
+Leave the map empty to turn category routing off entirely, and every capable
+sink receives everything the consent gate lets through.
+
 ### Persist consent across launches
 
 liquid keeps consent **in memory only**. Seed it from storage with
@@ -220,6 +243,10 @@ class MixpanelSink extends LiquidSink {
 
 ## Status
 
-`0.1.0` is published on [pub.dev](https://pub.dev/packages/liquid_analytics).
-Adapters, offline delivery, UI helpers, and the example app ship in the same
-[monorepo](https://github.com/ketok-id/liquid).
+`0.2.0` is published on [pub.dev](https://pub.dev/packages/liquid_analytics).
+Adapters, offline delivery, UI helpers, GoRouter tracking, and the example app
+ship in the same [monorepo](https://github.com/ketok-id/liquid).
+
+Upgrading from `0.1.x`? Two behaviour changes need a look: `ConsentPolicy.map`
+is now an explicit allowlist, and `PiiRedactor` recurses into nested data. See
+the [changelog](https://pub.dev/packages/liquid_analytics/changelog).
