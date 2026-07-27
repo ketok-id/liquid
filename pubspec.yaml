@@ -26,6 +26,7 @@ dev_dependencies:
 # Melos reads its config from this key when the repo is a Dart pub workspace.
 # Package list is derived from `workspace:` above.
 melos:
+  # Avoid parallel Flutter tool invocations racing on engine download / lock.
   scripts:
     analyze:
       description: Statically analyze every package.
@@ -35,14 +36,17 @@ melos:
     format:
       description: Format all Dart code in place.
       exec: dart format .
+      concurrency: 4
 
     format-check:
       description: Verify all Dart code is formatted (fails on diff).
       exec: dart format --output=none --set-exit-if-changed .
+      concurrency: 4
 
     test:
       description: Run tests in every package that has a test/ directory.
       exec: flutter test
+      concurrency: 1
       packageFilters:
         dirExists: test
 

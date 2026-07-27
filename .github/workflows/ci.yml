@@ -26,6 +26,14 @@ jobs:
           channel: stable
           cache: true
 
+      # Warm the tool so concurrent melos package scripts never hit a half-
+      # initialized engine (empty engine hash → 404 on engine_stamp.json).
+      - name: Warm Flutter tool
+        run: |
+          flutter --version
+          flutter precache --no-android --no-ios --no-web --no-linux --no-windows --no-macos
+          flutter config --no-analytics
+
       - name: Resolve workspace
         # A single pub get at the workspace root resolves every member package
         # and the melos dev dependency.
