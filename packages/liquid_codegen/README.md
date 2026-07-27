@@ -1,7 +1,7 @@
 # liquid_codegen
 
 Optional **YAML → typed `LiquidEvent`** generator for
-[`liquid_analytics`](../liquid_analytics). Compatible with the hand-written
+[`liquid_analytics`](https://pub.dev/packages/liquid_analytics). Compatible with the hand-written
 sealed-class API — no `build_runner`, no annotations at runtime.
 
 ## Install (dev dependency)

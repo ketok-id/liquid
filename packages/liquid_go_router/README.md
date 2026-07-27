@@ -1,7 +1,7 @@
 # liquid_go_router
 
 [GoRouter](https://pub.dev/packages/go_router) screen tracking for
-[`liquid_analytics`](../liquid_analytics) — emit a liquid `screen` event on
+[`liquid_analytics`](https://pub.dev/packages/liquid_analytics) — emit a liquid `screen` event on
 every route change, with no per-screen instrumentation.
 
 Split out of `liquid_analytics_ui` in 0.2.0 so the consent banner and inspector

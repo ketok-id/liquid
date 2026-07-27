@@ -1,6 +1,6 @@
 # liquid_analytics_ui
 
-DX helpers for [`liquid_analytics`](../liquid_analytics):
+DX helpers for [`liquid_analytics`](https://pub.dev/packages/liquid_analytics):
 
 - **Consent banner / sheet** widgets
 - **In-app event inspector** + DevTools timeline events

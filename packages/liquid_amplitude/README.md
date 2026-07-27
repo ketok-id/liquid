@@ -1,7 +1,7 @@
 # liquid_amplitude
 
 [Amplitude](https://amplitude.com) destination for
-[`liquid_analytics`](../liquid_analytics) — product analytics with user and
+[`liquid_analytics`](https://pub.dev/packages/liquid_analytics) — product analytics with user and
 group properties, US/EU residency, and client-side opt-out.
 
 ## Install

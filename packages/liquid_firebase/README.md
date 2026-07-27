@@ -1,7 +1,7 @@
 # liquid_firebase
 
 Firebase Analytics (Google Analytics for Firebase / GA4) destination for
-[`liquid_analytics`](../liquid_analytics).
+[`liquid_analytics`](https://pub.dev/packages/liquid_analytics).
 
 ## Install
 

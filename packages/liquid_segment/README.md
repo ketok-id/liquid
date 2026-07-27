@@ -1,7 +1,7 @@
 # liquid_segment
 
 [Segment](https://segment.com) destination for
-[`liquid_analytics`](../liquid_analytics) — **Segment as one sink among many**,
+[`liquid_analytics`](https://pub.dev/packages/liquid_analytics) — **Segment as one sink among many**,
 not as liquid's hub.
 
 liquid already owns multi-provider fan-out and consent. This package only

@@ -133,7 +133,7 @@ liquid.consent.addListener(() async {
 Ready-made UI: [`liquid_analytics_ui`](https://pub.dev/packages/liquid_analytics_ui)
 (`LiquidConsentBanner`, `showLiquidConsentSheet`).
 
-Full app bootstrap: [repository Getting started](../../README.md#getting-started).
+Full app bootstrap: [repository Getting started](https://github.com/ketok-id/liquid#getting-started).
 
 ## Automatic screen tracking
 
@@ -186,8 +186,9 @@ Call `await liquid.flush()` anytime (also runs each sink's own `flush`).
 
 | Package | Purpose |
 |---|---|
-| [`liquid_analytics_ui`](../liquid_analytics_ui) | Consent banner/sheet, event inspector, GoRouter helpers |
-| [`liquid_codegen`](../liquid_codegen) | Optional YAML → typed `LiquidEvent` CLI |
+| [`liquid_analytics_ui`](https://pub.dev/packages/liquid_analytics_ui) | Consent banner/sheet kit, in-app event inspector |
+| [`liquid_go_router`](https://pub.dev/packages/liquid_go_router) | GoRouter screen tracking (kept separate so the UI kit stays `go_router`-free) |
+| [`liquid_codegen`](https://pub.dev/packages/liquid_codegen) | Optional YAML → typed `LiquidEvent` CLI |
 
 ## Testing
 

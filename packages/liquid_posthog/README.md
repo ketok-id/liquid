@@ -1,7 +1,7 @@
 # liquid_posthog
 
 [PostHog](https://posthog.com) destination for
-[`liquid_analytics`](../liquid_analytics) — product analytics, session replay,
+[`liquid_analytics`](https://pub.dev/packages/liquid_analytics) — product analytics, session replay,
 and feature flags, with an open-source/self-host option.
 
 ## Install

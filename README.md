@@ -89,8 +89,10 @@ dependencies:
   # Pick only the adapters you need:
   liquid_firebase: ^0.2.0
   liquid_posthog: ^0.2.0
-  # Optional UI helpers (banner, sheet, GoRouter, inspector):
+  # Optional UI helpers (consent banner, sheet, inspector):
   liquid_analytics_ui: ^0.2.0
+  # Optional GoRouter screen tracking (pulls in go_router):
+  # liquid_go_router: ^0.2.0
   # Optional typed-event codegen (dev only):
   # liquid_codegen: ^0.1.0
 ```
@@ -222,7 +224,7 @@ MaterialApp(
   // ...
 );
 
-// GoRouter (liquid_analytics_ui)
+// GoRouter (liquid_go_router)
 GoRouter(
   observers: [LiquidGoRouterObserver(liquid)],
   routes: [ /* ... */ ],
@@ -254,24 +256,27 @@ category fan-out, PII redaction, GoRouter screens, and the debug inspector.
 
 ## Roadmap
 
-**M1 — Core (done):** event model, capability-based sinks, consent gate with
-opt-in buffering/replay, middleware, navigator observer, test utilities.
+**Shipped**
 
-**M2 — First adapters (done):** `liquid_firebase`, `liquid_posthog`,
-`liquid_mixpanel`, `liquid_amplitude`, and `liquid_segment` (Segment as one
-destination, not a hub). Each adapter owns its provider constraints via a pure,
-tested mapper.
+- **M1 — Core:** event model, capability-based sinks, consent gate with opt-in
+  buffering/replay, middleware, navigator observer, test utilities.
+- **M2 — Adapters:** `liquid_firebase`, `liquid_posthog`, `liquid_mixpanel`,
+  `liquid_amplitude`, `liquid_segment` (Segment as one destination, not a hub).
+  Each adapter owns its provider constraints via a pure, tested mapper.
+- **M3 — Reliability:** offline delivery queue with exponential backoff and
+  optional JSON persistence; batch mode with count/timer flush policies;
+  app-lifecycle flush on background.
+- **M4 — DX:** consent banner/sheet kit and in-app event inspector with
+  DevTools timeline events (`liquid_analytics_ui`), GoRouter observer and path
+  binding (`liquid_go_router`), optional YAML → typed `LiquidEvent` codegen
+  (`liquid_codegen`), runnable demo app.
+- **0.1.1:** consent re-checked when the delivery queue drains; event order
+  preserved with asynchronous middleware.
+- **0.2.0:** `ConsentPolicy.map` is an explicit allowlist, GoRouter helpers
+  split out, `PiiRedactor` recurses into nested data.
 
-**M3 — Reliability (done):** offline delivery queue with exponential backoff
-and optional JSON persistence; batch mode with count/timer flush policies;
-app-lifecycle flush on background.
-
-**M4 — DX (done):** GoRouter helper + path binding (`liquid_analytics_ui`), in-app event
-inspector with DevTools timeline events, consent banner/sheet kit, optional
-YAML → typed `LiquidEvent` codegen (`liquid_codegen`).
-
-**Example + polish:** `examples/liquid_example` demo app, root LICENSE,
-CHANGELOG, CONTRIBUTING.
+**Next:** see [`docs/ROADMAP.md`](docs/ROADMAP.md) — delivery engine hardening,
+real-provider verification, and CI score gating.
 
 ## Development
 

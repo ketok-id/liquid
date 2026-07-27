@@ -1,7 +1,7 @@
 # liquid_mixpanel
 
 [Mixpanel](https://mixpanel.com) destination for
-[`liquid_analytics`](../liquid_analytics) — product analytics with People
+[`liquid_analytics`](https://pub.dev/packages/liquid_analytics) — product analytics with People
 profiles, Group Analytics, EU/India residency, and client-side opt-out.
 
 ## Install
