@@ -7,6 +7,7 @@
   grant could previously still ship queued events, even after a restart), and
   event order is preserved when middleware is asynchronous.
 - README: document the typed `LiquidEvent` API alongside the string API.
+- Add an `example/` demonstrating this adapter end to end.
 
 ## 0.1.0
 

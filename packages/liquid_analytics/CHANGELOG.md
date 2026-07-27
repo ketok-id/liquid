@@ -26,6 +26,7 @@ behaviour changes; neither changes the public API.
   events emitted immediately before the call are included.
 - A middleware that throws no longer stops subsequent events from being
   processed.
+- Add an `example/` covering typed events, consent gating and fan-out.
 
 ## 0.1.0
 

@@ -6,6 +6,7 @@
   the core: consent is re-checked when the delivery queue drains (a revoked
   grant could previously still ship queued events, even after a restart), and
   event order is preserved when middleware is asynchronous.
+- Add an `example/` with the consent banner, inspector and screen tracking.
 
 ## 0.1.0
 
