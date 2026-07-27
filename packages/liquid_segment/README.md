@@ -13,8 +13,8 @@ Segment.
 
 ```yaml
 dependencies:
-  liquid_analytics: ^0.1.0
-  liquid_segment: ^0.1.0
+  liquid_analytics: ^0.1.1
+  liquid_segment: ^0.1.1
 ```
 
 ## Use

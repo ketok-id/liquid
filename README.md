@@ -84,12 +84,12 @@ Pull only the adapters you use — the core has no provider SDK dependencies.
 
 ```yaml
 dependencies:
-  liquid_analytics: ^0.1.0
+  liquid_analytics: ^0.1.1
   # Pick only the adapters you need:
-  liquid_firebase: ^0.1.0
-  liquid_posthog: ^0.1.0
+  liquid_firebase: ^0.1.1
+  liquid_posthog: ^0.1.1
   # Optional UI helpers (banner, sheet, GoRouter, inspector):
-  liquid_analytics_ui: ^0.1.0
+  liquid_analytics_ui: ^0.1.1
   # Optional typed-event codegen (dev only):
   # liquid_codegen: ^0.1.0
 ```

@@ -2,7 +2,7 @@ name: liquid_amplitude
 description: >-
   Amplitude destination for liquid_analytics — product analytics with user and
   group properties, EU residency, and opt-out.
-version: 0.1.0
+version: 0.1.1
 license: MIT
 repository: https://github.com/ketok-id/liquid/tree/main/packages/liquid_amplitude
 issue_tracker: https://github.com/ketok-id/liquid/issues
@@ -22,7 +22,7 @@ dependencies:
   amplitude_flutter: ^4.6.1
   flutter:
     sdk: flutter
-  liquid_analytics: ^0.1.0
+  liquid_analytics: ^0.1.1
   meta: ^1.15.0
 
 dev_dependencies:

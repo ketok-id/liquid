@@ -7,8 +7,8 @@ Firebase Analytics (Google Analytics for Firebase / GA4) destination for
 
 ```yaml
 dependencies:
-  liquid_analytics: ^0.1.0
-  liquid_firebase: ^0.1.0
+  liquid_analytics: ^0.1.1
+  liquid_firebase: ^0.1.1
   firebase_core: ^3.0.0
 ```
 
