@@ -18,14 +18,19 @@ class GlobalContext implements LiquidMiddleware {
       message.copyWith(context: {...context, ...message.context});
 }
 
-/// Replaces the values of sensitive keys in `properties` and `traits` so PII
-/// never reaches a provider.
+/// Replaces the values of sensitive keys in `properties`, `traits` and
+/// `context` so PII never reaches a provider.
 ///
 /// Keys are matched exactly, but the walk is **recursive**: a redacted key is
 /// caught at any depth, including inside nested maps and inside maps held in
 /// lists. Most destinations (PostHog, Mixpanel, Amplitude, Segment) forward
 /// nested structures verbatim, so a top-level-only scrub would leak
 /// `{'user': {'email': …}}`.
+///
+/// `context` is scrubbed even though none of the bundled sinks forward it
+/// today: it is serialized into the offline delivery queue, so an unscrubbed
+/// value is written to whatever [DeliveryStore] the app configured, and a
+/// custom sink that does forward context would otherwise leak silently.
 class PiiRedactor implements LiquidMiddleware {
   /// Redacts the given [fields], substituting [replacement].
   PiiRedactor({required this.fields, this.replacement = '[redacted]'});
@@ -67,6 +72,7 @@ class PiiRedactor implements LiquidMiddleware {
   LiquidMessage apply(LiquidMessage message) => message.copyWith(
         properties: _scrub(message.properties),
         traits: _scrub(message.traits),
+        context: _scrub(message.context),
       );
 }
 

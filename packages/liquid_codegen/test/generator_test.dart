@@ -45,4 +45,98 @@ events:
     expect(code, contains('const AppOpened();'));
     expect(code, isNot(contains('Map<String, Object?> get properties')));
   });
+
+  group('the schema is validated instead of reaching the generator', () {
+    // Previously these were interpolated into the output untouched, so a typo
+    // produced a Dart file that would not compile — and a hostile name could
+    // write expressions into it.
+
+    test('an unknown category is rejected by name', () {
+      const yaml = '''
+events:
+  checkout_started:
+    category: analitycs
+''';
+      expect(
+        () => parseEventSchema(yaml),
+        throwsA(
+          isA<FormatException>().having(
+            (e) => e.message,
+            'message',
+            allOf(contains('analitycs'), contains('analytics')),
+          ),
+        ),
+      );
+    });
+
+    test('a name that could break out of a string literal is rejected', () {
+      const yaml = r'''
+events:
+  "bad'); print('pwned": {}
+''';
+      expect(() => parseEventSchema(yaml), throwsFormatException);
+    });
+
+    test('a type that is not a Dart type is rejected', () {
+      const yaml = '''
+events:
+  checkout_started:
+    properties:
+      cart_value: "int; final x = leak()"
+''';
+      expect(() => parseEventSchema(yaml), throwsFormatException);
+    });
+
+    test('ordinary generic types still parse', () {
+      const yaml = '''
+events:
+  cart_viewed:
+    properties:
+      items: List<String>
+      meta: Map<String, Object?>?
+''';
+      final code = generateEventsLibrary(parseEventSchema(yaml));
+      expect(code, contains('final List<String> items;'));
+      expect(code, contains('final Map<String, Object?>? meta;'));
+    });
+  });
+
+  group('the generator escapes what it emits', () {
+    // generateEventsLibrary is public API, so it can be handed a schema that
+    // never went through parseEventSchema.
+
+    test(r"a quote or $ in a name is escaped, not injected", () {
+      const schema = EventSchema(
+        events: [
+          EventDefinition(
+            name: r"it's $notAnExpression",
+            properties: [
+              EventProperty(name: 'ok', type: 'String', required: true),
+            ],
+          ),
+        ],
+      );
+
+      final code = generateEventsLibrary(schema);
+      expect(code, contains(r"String get name => 'it\'s \$notAnExpression';"));
+      expect(code, isNot(contains(r"'it's")));
+    });
+
+    test('a newline in a name cannot escape the doc comment', () {
+      const schema = EventSchema(
+        events: [EventDefinition(name: 'first\nsecond', properties: [])],
+      );
+
+      final code = generateEventsLibrary(schema);
+      for (final line in code.split('\n')) {
+        if (line.contains('second')) {
+          expect(
+            line.trimLeft(),
+            anyOf(startsWith('///'), startsWith('String get name')),
+            reason: 'the second line must stay inside the comment or literal',
+          );
+        }
+      }
+    });
+  });
 }

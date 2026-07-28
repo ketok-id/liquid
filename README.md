@@ -66,7 +66,7 @@ liquid combines all three:
 
 | Package | Status | Purpose |
 |---|---|---|
-| [`liquid_analytics`](packages/liquid_analytics) | 0.2.0 | Core: client, events, consent, middleware, sinks |
+| [`liquid_analytics`](packages/liquid_analytics) | 0.2.2 | Core: client, events, consent, middleware, sinks |
 | [`liquid_firebase`](packages/liquid_firebase) | 0.2.0 | Firebase / GA4 adapter |
 | [`liquid_posthog`](packages/liquid_posthog) | 0.2.0 | PostHog adapter (analytics, replay, flags) |
 | [`liquid_mixpanel`](packages/liquid_mixpanel) | 0.2.0 | Mixpanel adapter (People, groups, opt-out) |
@@ -74,7 +74,7 @@ liquid combines all three:
 | [`liquid_segment`](packages/liquid_segment) | 0.2.0 | Segment as *one destination* (not a hub) |
 | [`liquid_analytics_ui`](packages/liquid_analytics_ui) | 0.2.0 | Consent banner/sheet widgets + event inspector |
 | [`liquid_go_router`](packages/liquid_go_router) | 0.2.0 | GoRouter screen tracking (separate, so the UI kit stays go_router-free) |
-| [`liquid_codegen`](packages/liquid_codegen) | 0.1.1 | Optional YAML → typed `LiquidEvent` CLI |
+| [`liquid_codegen`](packages/liquid_codegen) | 0.1.2 | Optional YAML → typed `LiquidEvent` CLI |
 | [`liquid_example`](examples/liquid_example) | demo | Runnable shop demo (consent, inspector, fan-out) |
 
 Pull only the adapters you use — the core has no provider SDK dependencies.

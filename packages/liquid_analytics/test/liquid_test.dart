@@ -283,6 +283,35 @@ void main() {
       expect(fake.tracks.single.properties['plan'], 'pro');
     });
 
+    test('PiiRedactor scrubs context, which is persisted to the queue',
+        () async {
+      // No bundled sink forwards context, but it is serialized into the
+      // delivery queue — so an unscrubbed value is written to whatever store
+      // the app configured, and a custom sink forwarding context would leak.
+      final fake = FakeSink();
+      final liquid = Liquid(
+        sinks: [fake],
+        consent: ConsentPolicy.allowAll,
+        context: const {'email': 'a@b.com', 'app_version': '1.0.0'},
+        middleware: [
+          PiiRedactor(fields: {'email'})
+        ],
+      );
+      await liquid.init();
+
+      liquid.track('opened');
+      await _settle();
+
+      final message = fake.tracks.single;
+      expect(message.context['email'], '[redacted]');
+      expect(message.context['app_version'], '1.0.0');
+      expect(
+        message.toJson()['context'],
+        containsPair('email', '[redacted]'),
+        reason: 'the redacted form is what reaches the store',
+      );
+    });
+
     test('PiiRedactor reaches nested maps and lists', () async {
       final fake = FakeSink();
       final liquid = Liquid(
@@ -375,6 +404,36 @@ void main() {
       liquid.track('x');
       await _settle();
       expect(fake.tracks.single.context['env'], 'test');
+    });
+  });
+
+  group('DebugSink keeps event data out of release logs', () {
+    // Platform logs are readable outside the app, and messages carry whatever
+    // the caller attached — so the default is silence in release builds.
+
+    test('logs by default outside release builds', () async {
+      final lines = <String>[];
+      final sink = DebugSink(printer: lines.add);
+      expect(sink.enabled, isTrue, reason: 'tests do not run in release mode');
+
+      await sink.deliver(
+        LiquidMessage(type: LiquidMessageType.track, name: 'tapped_buy'),
+      );
+      expect(lines.single, contains('tapped_buy'));
+    });
+
+    test('logs nothing when disabled, as it is in a release build', () async {
+      final lines = <String>[];
+      final sink = DebugSink(printer: lines.add, enabled: false);
+
+      await sink.deliver(
+        LiquidMessage(
+          type: LiquidMessageType.track,
+          name: 'signup',
+          properties: const {'email': 'a@b.com'},
+        ),
+      );
+      expect(lines, isEmpty);
     });
   });
 }
