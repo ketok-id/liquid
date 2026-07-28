@@ -30,17 +30,21 @@ Last updated: 2026-07-27.
   tested against a compiler-checked fake vendor client.
 - **0.2.1 — Delivery engine.** Event-loss-during-flush fix, re-entrant
   `flush()`, no polling timer, debounced persistence, pre-`init()` events kept.
-- **Unreleased — Queue durability and withdrawal.** A truncated or
-  version-skewed queue store no longer throws out of `Liquid.init()` (it was a
-  permanent startup failure, since nothing rewrites the bad blob). Revoking
-  consent now evicts matching entries from the queue and the store immediately
-  instead of retaining them until some later drain.
+- **Unreleased — Security pass.** A truncated or version-skewed queue store no
+  longer throws out of `Liquid.init()` (it was a permanent startup failure,
+  since nothing rewrites the bad blob). Revoking consent now evicts matching
+  entries from the queue and the store immediately instead of retaining them
+  until some later drain. `PiiRedactor` also scrubs `context`, which is
+  persisted even though no bundled sink forwards it. `DebugSink` is silent in
+  release builds unless explicitly enabled — **a behaviour change** for anyone
+  who was relying on it shipping. `JsonDeliveryStore` documents atomic writes
+  and backup exclusion. Codegen input is validated (P4).
 
 **Known-good baseline** — regressions against this should be treated as bugs:
 
 | | |
 |---|---|
-| Tests | 135 passing across 9 packages |
+| Tests | 144 passing across 9 packages |
 | Analyzer | Clean, `strict-casts` + `strict-raw-types` + `public_member_api_docs` |
 | pana | 160/160 on six packages; 150/160 on three (see below) |
 | Publish | 0 warnings, all packages |
@@ -103,16 +107,28 @@ upgrades.
 
 Both are cheap, and both are the kind of thing that rots quietly.
 
-## P4 — Harden the codegen
+## P4 — Harden the codegen — DONE
 
-- `category` is interpolated directly into `ConsentCategory.${event.category}`
-  with no validation against the enum, so a YAML typo emits uncompilable
-  generated code rather than a parse error.
-- Event names and property keys are interpolated into single-quoted string
-  literals unescaped; a `'` or `$` in a name breaks or injects into the output.
+Both items closed, and the validation was widened slightly along the way.
 
-Self-contained, no API change. Lowest priority only because codegen is optional
-and likely the least-used package.
+- `parseEventSchema` now rejects an unknown `category` by name, listing the
+  valid ones, instead of emitting `ConsentCategory.<typo>` for the Dart
+  compiler to complain about.
+- Event names, property names and types are validated at parse time, so
+  nothing that could break out of a string literal or a doc comment reaches
+  the generator. Types are checked against a deliberately narrow subset of
+  Dart type syntax, since the string is interpolated into a field declaration.
+- `generateEventsLibrary` escapes `'`, `\`, `$` and newlines independently.
+  It is public API, so it can be handed a schema that never went through the
+  parser.
+
+The category list is mirrored as strings in `parser.dart` because the package
+deliberately has no dependency on `liquid_analytics` — it needs updating if
+`ConsentCategory` gains a value.
+
+Still open, deliberately: a property named after a Dart keyword (`class`,
+`default`, …) generates code that will not compile. It is a typo that fails
+loudly at build time rather than a correctness or safety problem.
 
 ## P5 — Adoption
 
@@ -132,11 +148,11 @@ unverified integration path.
 
 ## Suggested order
 
-**P0 → P1 → P2 → P3**, with P4 and P5 slotted opportunistically.
+P0, P1 and P4 are done. What remains is **P2 → P3**, with P5 after P2.
 
-P2 before P1 is also defensible — unknown risk arguably outranks known,
-bounded risk. P1 is placed first only because it is fast and self-contained,
-while P2 needs provider accounts that may not be to hand.
+P2 is now the only thing standing between the library and a confident launch:
+it is the one item no amount of local work can close, since it needs provider
+accounts and a device.
 
 ## Deferred / not planned
 

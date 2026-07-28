@@ -11,7 +11,7 @@ String generateEventsLibrary(EventSchema schema) {
   buffer.writeln();
   if (schema.libraryDoc != null && schema.libraryDoc!.trim().isNotEmpty) {
     for (final line in schema.libraryDoc!.trim().split('\n')) {
-      buffer.writeln('/// $line');
+      buffer.writeln('/// ${_docSafe(line)}');
     }
   } else {
     buffer.writeln('/// Typed analytics events generated from YAML.');
@@ -30,9 +30,9 @@ String generateEventsLibrary(EventSchema schema) {
 }
 
 void _writeEvent(StringBuffer buffer, EventDefinition event) {
-  buffer.writeln('/// `${event.name}` analytics event.');
+  buffer.writeln('/// `${_docSafe(event.name)}` analytics event.');
   buffer.writeln('class ${event.className} extends LiquidEvent {');
-  buffer.writeln('  /// Creates a `${event.name}` event.');
+  buffer.writeln('  /// Creates a `${_docSafe(event.name)}` event.');
   if (event.properties.isEmpty) {
     buffer.writeln('  const ${event.className}();');
   } else {
@@ -48,13 +48,13 @@ void _writeEvent(StringBuffer buffer, EventDefinition event) {
     buffer.writeln();
     for (final p in event.properties) {
       final type = p.required ? p.type : _nullable(p.type);
-      buffer.writeln('  /// `${p.mapKey}` property.');
+      buffer.writeln('  /// `${_docSafe(p.mapKey)}` property.');
       buffer.writeln('  final $type ${p.fieldName};');
     }
   }
   buffer.writeln();
   buffer.writeln('  @override');
-  buffer.writeln("  String get name => '${event.name}';");
+  buffer.writeln("  String get name => '${_literal(event.name)}';");
   if (event.category != 'analytics') {
     buffer.writeln();
     buffer.writeln('  @override');
@@ -68,10 +68,11 @@ void _writeEvent(StringBuffer buffer, EventDefinition event) {
     buffer.writeln('  Map<String, Object?> get properties => {');
     for (final p in event.properties) {
       if (p.required) {
-        buffer.writeln("        '${p.mapKey}': ${p.fieldName},");
+        buffer.writeln("        '${_literal(p.mapKey)}': ${p.fieldName},");
       } else {
         buffer.writeln(
-          "        if (${p.fieldName} != null) '${p.mapKey}': ${p.fieldName},",
+          "        if (${p.fieldName} != null) "
+          "'${_literal(p.mapKey)}': ${p.fieldName},",
         );
       }
     }
@@ -84,3 +85,22 @@ String _nullable(String type) {
   if (type.endsWith('?')) return type;
   return '$type?';
 }
+
+/// Escapes [value] for emission inside a single-quoted Dart string literal.
+///
+/// [parseEventSchema] rejects names that could break out, but this function is
+/// public API and may be handed a schema assembled by other means. Left
+/// unescaped, a `'` would close the literal early and a `$` would interpolate
+/// — writing arbitrary expressions into the generated source.
+String _literal(String value) {
+  return value
+      .replaceAll('\\', r'\\')
+      .replaceAll(r'$', r'\$')
+      .replaceAll("'", r"\'")
+      .replaceAll('\n', r'\n')
+      .replaceAll('\r', r'\r');
+}
+
+/// Flattens [value] onto one line so it cannot escape the `///` comment it is
+/// written into.
+String _docSafe(String value) => value.replaceAll(RegExp(r'[\r\n]+'), ' ');

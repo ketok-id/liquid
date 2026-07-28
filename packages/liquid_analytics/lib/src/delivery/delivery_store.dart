@@ -36,15 +36,33 @@ class InMemoryDeliveryStore implements DeliveryStore {
 
 /// JSON blob store driven by host-provided callbacks.
 ///
-/// Example with a file path:
-///
 /// ```dart
 /// final file = File('${dir.path}/liquid_queue.json');
+/// final temp = File('${file.path}.tmp');
 /// JsonDeliveryStore(
 ///   read: () async => file.existsSync() ? file.readAsStringSync() : null,
-///   write: (json) async => file.writeAsStringSync(json),
+///   // Write to a sibling and rename: rename is atomic, so a process kill
+///   // cannot leave a half-written queue behind.
+///   write: (json) async {
+///     temp.writeAsStringSync(json, flush: true);
+///     temp.renameSync(file.path);
+///   },
 /// );
 /// ```
+///
+/// **What you are storing.** Queue entries hold the full message — properties,
+/// traits and context — so this file contains whatever personal data the app
+/// tracks, in plain text, until the queue drains. Choose where it lives
+/// accordingly:
+///
+/// - Keep it out of automatic backups. On iOS the documents directory is
+///   copied to iCloud, which moves the data off the device; prefer application
+///   support and set `NSURLIsExcludedFromBackupKey`.
+/// - Consider encrypted storage (`flutter_secure_storage` and friends) when
+///   the events carry anything sensitive.
+/// - Nothing prunes the file on a schedule. Entries leave when they deliver,
+///   when [DeliveryOptions.maxAttempts] is exhausted, or when consent for
+///   them is revoked — a queue that never drains keeps its contents.
 class JsonDeliveryStore implements DeliveryStore {
   /// Creates a store backed by opaque string read/write.
   JsonDeliveryStore({
