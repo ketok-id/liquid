@@ -62,7 +62,16 @@ class DeliveryEngine {
     if (_started) return;
     _started = true;
 
-    final loaded = await _store.load();
+    // A store that cannot be read must never stop the app from starting: this
+    // is awaited inside Liquid.init(). The bundled JsonDeliveryStore already
+    // fails soft, but a host-supplied store is arbitrary code.
+    var loaded = const <QueuedEntry>[];
+    try {
+      loaded = await _store.load();
+    } on Object catch (error) {
+      debugPrint('[liquid] delivery store failed to load, starting empty: '
+          '$error');
+    }
     // Prepend rather than replace: in release builds the `init()` assert in
     // Liquid is stripped, so events can already be queued by the time start()
     // runs. Stored entries are older, so they go first.
@@ -216,26 +225,25 @@ class DeliveryEngine {
     final snapshotIds = {for (final entry in snapshot) entry.id};
 
     for (final entry in snapshot) {
-      if (!entry.isDue(now)) {
-        remaining.add(entry);
-        continue;
-      }
       final sink = _sinkById(entry.sinkId);
       if (sink == null) {
         // Sink removed — drop the entry.
         continue;
       }
-      // Re-check consent. The queue outlives the decision that admitted the
-      // entry — and it is persisted, so a revocation can arrive in a later
-      // launch. Never deliver on a stale grant.
-      final decision = consent.decisionFor(entry.message.category);
-      if (decision == ConsentStatus.unknown) {
+      // Consent is re-checked ahead of the retry schedule, not after it: an
+      // entry still inside its backoff window must be dropped on revocation
+      // rather than silently held for a later attempt.
+      final verdict = _verdictFor(entry, sink);
+      if (verdict == _QueueVerdict.drop) {
+        continue; // revoked or re-routed since enqueue — drop for good
+      }
+      if (verdict == _QueueVerdict.hold) {
         remaining.add(entry); // undecided again — hold, do not send
         continue;
       }
-      if (decision == ConsentStatus.denied ||
-          !consent.sinkAllowed(sink, entry.message.category)) {
-        continue; // revoked or re-routed since enqueue — drop for good
+      if (!entry.isDue(now)) {
+        remaining.add(entry);
+        continue;
       }
       try {
         await sink.deliver(entry.message);
@@ -265,7 +273,54 @@ class DeliveryEngine {
       ..clear()
       ..addAll(remaining)
       ..addAll(arrivedDuringDrain);
+    // Consent can be revoked while the drain awaits a sink, after this entry
+    // was already judged. Re-apply the verdict to the rebuilt queue so the
+    // revocation is not undone by entries carried over in `remaining`.
+    _removeRevoked();
     _schedulePersist();
+  }
+
+  /// Drops queued entries whose consent has been revoked or re-routed since
+  /// they were enqueued, then persists immediately.
+  ///
+  /// The drain-time re-check stops a stale grant from *delivering*, but an
+  /// entry that is never drained again would sit in the store indefinitely —
+  /// retaining personal data after the user withdrew consent. [Liquid] calls
+  /// this whenever consent changes.
+  Future<void> purgeRevoked() async {
+    if (!_removeRevoked()) return;
+    // Written now rather than on the debounce: the point of the purge is to
+    // stop retaining the data, and a process kill inside the debounce window
+    // would leave it on disk.
+    await _persistNow();
+  }
+
+  /// Removes every entry the current consent state rejects outright. Returns
+  /// whether anything was removed.
+  bool _removeRevoked() {
+    if (_queue.isEmpty) return false;
+    final before = _queue.length;
+    _queue.removeWhere((entry) {
+      final sink = _sinkById(entry.sinkId);
+      if (sink == null) return true;
+      return _verdictFor(entry, sink) == _QueueVerdict.drop;
+    });
+    return _queue.length != before;
+  }
+
+  /// What the current consent state says to do with an already-queued [entry]
+  /// bound for [sink].
+  ///
+  /// Shared by the drain and the purge so the two can never disagree about
+  /// what a revocation means.
+  _QueueVerdict _verdictFor(QueuedEntry entry, LiquidSink sink) {
+    final decision = consent.decisionFor(entry.message.category);
+    if (decision == ConsentStatus.unknown) return _QueueVerdict.hold;
+    if (decision == ConsentStatus.denied ||
+        !consent.sinkAllowed(sink, entry.message.category)) {
+      return _QueueVerdict.drop;
+    }
+    return _QueueVerdict.deliver;
   }
 
   void _onEvent(LiquidMessage message) {
@@ -307,4 +362,16 @@ class DeliveryEngine {
     _persistTimer = null;
     await _persist();
   }
+}
+
+/// What to do with an entry already sitting in the delivery queue.
+enum _QueueVerdict {
+  /// Consent still allows this entry through to its sink.
+  deliver,
+
+  /// The category is undecided again — keep the entry, but do not send it.
+  hold,
+
+  /// Consent was revoked or re-routed — discard the entry for good.
+  drop,
 }

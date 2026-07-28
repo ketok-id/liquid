@@ -263,6 +263,12 @@ class Liquid {
   }
 
   void _onConsentChanged() {
+    // Withdrawal has to stop retention, not just delivery. Events already in
+    // the delivery queue are re-checked when it drains, but a queue that is
+    // never drained again — offline, or the app is closed for good — would
+    // otherwise keep them, on disk when a store is configured.
+    unawaited(_engine.purgeRevoked());
+
     if (_buffer.isEmpty) return;
     final pending = List<LiquidMessage>.of(_buffer);
     _buffer.clear();

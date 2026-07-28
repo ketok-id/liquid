@@ -30,12 +30,17 @@ Last updated: 2026-07-27.
   tested against a compiler-checked fake vendor client.
 - **0.2.1 — Delivery engine.** Event-loss-during-flush fix, re-entrant
   `flush()`, no polling timer, debounced persistence, pre-`init()` events kept.
+- **Unreleased — Queue durability and withdrawal.** A truncated or
+  version-skewed queue store no longer throws out of `Liquid.init()` (it was a
+  permanent startup failure, since nothing rewrites the bad blob). Revoking
+  consent now evicts matching entries from the queue and the store immediately
+  instead of retaining them until some later drain.
 
 **Known-good baseline** — regressions against this should be treated as bugs:
 
 | | |
 |---|---|
-| Tests | 129 passing across 9 packages |
+| Tests | 135 passing across 9 packages |
 | Analyzer | Clean, `strict-casts` + `strict-raw-types` + `public_member_api_docs` |
 | pana | 160/160 on six packages; 150/160 on three (see below) |
 | Publish | 0 warnings, all packages |
