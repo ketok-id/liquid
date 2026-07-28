@@ -13,8 +13,9 @@ Shows:
 - middleware (`GlobalContext`, `PiiRedactor`)
 - GoRouter screen tracking (`LiquidGoRouterObserver`)
 - debug event inspector (`RecordingSink` + `LiquidInspector`)
+- optional **real provider sinks** for [provider verification](../../docs/PROVIDER_VERIFICATION.md)
 
-## Run
+## Run (demo, no keys)
 
 From the repo root:
 
@@ -24,6 +25,27 @@ cd examples/liquid_example
 flutter run
 ```
 
+## Run (real providers)
+
+Pass only the keys you have. Empty defines are ignored.
+
+```bash
+flutter run -d <device_id> \
+  --dart-define=LIQUID_POSTHOG_API_KEY=phc_... \
+  --dart-define=LIQUID_POSTHOG_HOST=https://us.i.posthog.com \
+  --dart-define=LIQUID_MIXPANEL_TOKEN=... \
+  --dart-define=LIQUID_AMPLITUDE_API_KEY=... \
+  --dart-define=LIQUID_SEGMENT_WRITE_KEY=...
+```
+
+Prefer a physical device. On launch, look for
+`[liquid_example] real providers: …` in the console. Settings → **Provider
+verification** has buttons for each message type and the high-risk mapping
+cases.
+
+Firebase needs platform config files and is not dart-define driven; see
+`docs/PROVIDER_VERIFICATION.md`.
+
 ## What to try
 
 1. Open the app — analytics events stay buffered until you accept consent.
@@ -32,7 +54,4 @@ flutter run
 4. Tap the promo button, then grant marketing in Settings.
 5. Identify with an email — middleware redacts `email` before delivery.
 6. Use **Flush now** and **Reset session** on Settings.
-
-Production adapters (`liquid_firebase`, `liquid_posthog`, …) are not wired here
-so the demo runs without provider accounts. Swap `FakeSink`s for real sinks the
-same way the package READMEs describe.
+7. With real keys: grant consent, fire verification buttons, confirm dashboards.

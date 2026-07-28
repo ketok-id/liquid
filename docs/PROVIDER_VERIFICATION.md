@@ -25,38 +25,56 @@ Everything past the vendor SDK's Dart boundary:
 Closing that needs real projects and a device. It is a one-time pass per
 provider, worth repeating on major SDK upgrades.
 
-## Setup
+## Setup (example app)
 
-Add real credentials to `examples/liquid_example` and swap the fake sinks in
-`lib/analytics/app_liquid.dart` for the real ones:
+`examples/liquid_example` wires optional real sinks from **compile-time
+`--dart-define` values** so secrets never enter the tree. Fake sinks still run
+so the demo works without keys.
 
-```dart
-sinks: [
-  recording,                                  // keep: drives the inspector
-  FirebaseSink(),                             // needs Firebase.initializeApp
-  PostHogSink(apiKey: 'phc_...'),
-  MixpanelSink(token: '...'),
-  AmplitudeSink(apiKey: '...'),
-  SegmentSink(writeKey: '...'),
-],
-consent: const ConsentPolicy(
-  requireOptIn: true,
-  map: {
-    ConsentCategory.analytics: [
-      'firebase', 'posthog', 'mixpanel', 'amplitude', 'segment',
-    ],
-  },
-),
+```bash
+# From repo root
+flutter pub get
+cd examples/liquid_example
+
+# Prefer a real device — some SDKs differ on simulator
+flutter devices
+
+flutter run -d <device_id> \
+  --dart-define=LIQUID_POSTHOG_API_KEY=phc_... \
+  --dart-define=LIQUID_POSTHOG_HOST=https://us.i.posthog.com \
+  --dart-define=LIQUID_MIXPANEL_TOKEN=... \
+  --dart-define=LIQUID_AMPLITUDE_API_KEY=... \
+  --dart-define=LIQUID_SEGMENT_WRITE_KEY=...
 ```
 
-Remember `ConsentPolicy.map` is now an allowlist — a sink id missing from it
-receives nothing, which will look exactly like a broken integration.
+Only the defines you set construct a sink. On launch the log line
+`[liquid_example] real providers: …` lists them; the home **Pipeline snapshot**
+card and Settings also show active ids.
 
-Run on a real device (not just a simulator — some SDKs behave differently):
+In the app:
 
-```
-cd examples/liquid_example && flutter run
-```
+1. **Accept analytics** (banner or Settings) — otherwise events buffer.
+2. Open **Settings → Provider verification** and tap each action.
+3. Confirm in each provider dashboard (links below).
+4. Use **Flush now** after bursts; background the app to exercise
+   `flushOnBackground`. The example persists the offline queue under the app
+   support directory (`JsonDeliveryStore`) for force-quit replay.
+
+Remember `ConsentPolicy.map` is an allowlist — a sink id missing from it
+receives nothing, which will look exactly like a broken integration. The
+example already adds every constructed provider id to
+`ConsentCategory.analytics`.
+
+### Firebase (separate)
+
+Firebase is not toggled via dart-define: it needs `firebase_core`,
+`Firebase.initializeApp`, and platform files (`google-services.json` /
+`GoogleService-Info.plist`). Use the package example as a template:
+
+`packages/liquid_firebase/example/main.dart`
+
+Wire `FirebaseSink()` into your own app (or extend the example once Firebase
+is configured for the app id), then complete the Firebase column below.
 
 ## Per-provider checks
 
@@ -83,6 +101,18 @@ Where to look:
 - **Amplitude** — User Look-Up / real-time stream.
 - **Segment** — Source Debugger.
 
+Settings buttons map to the risky cases:
+
+| Button | Exercises |
+|---|---|
+| Track (sanitize case) | Event name `Checkout Started!` + nested map/list props |
+| Screen | Mixpanel/Amplitude `Screen Viewed` + `screen_name` |
+| Identify (long trait) | Trait key longer than Firebase's 24-char limit |
+| Group | `groupId` with type/key `company` |
+| Alias | After anonymous traffic; Mixpanel needs prior distinct id |
+| Identify (Segment traits) | `email` / `name` / `phone` as Spec fields |
+| Reset | Vendor reset / clear |
+
 ### Things most likely to be wrong
 
 These are the specific behaviours the unit tests assert but cannot prove
@@ -99,7 +129,7 @@ end-to-end:
 4. **Group semantics.** liquid has a single-id `group()`; Mixpanel, Amplitude
    and PostHog all use a (type, id) pair supplied by `groupKey` /
    `groupType` / `defaultGroupType`. Confirm the group appears under the
-   intended type.
+   intended type (`company` in the example).
 5. **Mixpanel `alias`.** Requires an existing distinct id; the sink skips the
    call when there is none. Verify aliasing after an anonymous session
    actually merges the identities.
@@ -125,12 +155,11 @@ constructing those sinks at all until consent is granted.
 
 - ☐ Enable airplane mode, emit events, restore connectivity, confirm they
   arrive after the retry backoff.
-- ☐ With a `JsonDeliveryStore` configured, emit while offline, force-quit the
-  app, relaunch, and confirm the queued events still deliver.
+- ☐ Emit while offline, force-quit the app, relaunch, and confirm the queued
+  events still deliver (example uses `JsonDeliveryStore` on device).
 - ☐ Background the app and confirm `flushOnBackground` drains the queue.
 - ☐ **Revoke consent while events are queued**, then flush, and confirm they
-  are dropped rather than sent. This is the 0.1.1 fix; it is worth verifying
-  against a real backend since it is the library's headline guarantee.
+  are dropped rather than sent. This is the 0.1.1 / 0.2.2 headline guarantee.
 
 ## Recording the result
 
