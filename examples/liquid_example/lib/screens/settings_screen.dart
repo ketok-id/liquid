@@ -4,7 +4,7 @@ import 'package:liquid_analytics_ui/liquid_analytics_ui.dart';
 
 import '../analytics/app_liquid.dart';
 
-/// Identity, consent controls, and flush.
+/// Identity, consent controls, provider verification actions, and flush.
 class SettingsScreen extends StatefulWidget {
   /// Creates the settings screen.
   const SettingsScreen({super.key});
@@ -16,17 +16,27 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> {
   final _userId = TextEditingController(text: 'user_demo');
   final _email = TextEditingController(text: 'ada@example.com');
+  final _groupId = TextEditingController(text: 'acme_inc');
 
   @override
   void dispose() {
     _userId.dispose();
     _email.dispose();
+    _groupId.dispose();
     super.dispose();
+  }
+
+  void _snack(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
   Widget build(BuildContext context) {
     final consent = AppLiquid.client.consent;
+    final providers = AppLiquid.activeProviderIds;
+    final providersLabel =
+        providers.isEmpty ? 'fake sinks only' : providers.join(', ');
 
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
@@ -57,13 +67,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 'email': _email.text,
                 'plan': 'pro',
               });
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text(
-                    'identify emitted — email is scrubbed by PiiRedactor',
-                  ),
-                ),
-              );
+              _snack('identify emitted — email is scrubbed by PiiRedactor');
             },
             child: const Text('Identify user'),
           ),
@@ -71,11 +75,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           OutlinedButton(
             onPressed: () async {
               await AppLiquid.client.reset();
-              if (context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Session reset')),
-                );
-              }
+              _snack('Session reset');
             },
             child: const Text('Reset session'),
           ),
@@ -114,16 +114,121 @@ class _SettingsScreenState extends State<SettingsScreen> {
             child: const Text('Open consent sheet'),
           ),
           const SizedBox(height: 24),
+          Text(
+            'Provider verification',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Active real sinks: $providersLabel. '
+            'Grant analytics, emit each action, then confirm in the provider '
+            'dashboard. See docs/PROVIDER_VERIFICATION.md.',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            controller: _groupId,
+            decoration: const InputDecoration(
+              labelText: 'Group id',
+              border: OutlineInputBorder(),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              OutlinedButton(
+                onPressed: () {
+                  AppLiquid.client.track(
+                    'Checkout Started!',
+                    {
+                      'cart_value': 42.0,
+                      'nested': {'sku': 'mug-01', 'qty': 1},
+                      'items': ['sku_1', 'sku_2'],
+                    },
+                  );
+                  _snack(
+                    'track: Checkout Started! (Firebase sanitization case)',
+                  );
+                },
+                child: const Text('Track (sanitize case)'),
+              ),
+              OutlinedButton(
+                onPressed: () {
+                  AppLiquid.client.screen(
+                    'Cart',
+                    {'source': 'settings_verification'},
+                  );
+                  _snack(
+                    'screen: Cart (Mixpanel/Amplitude -> Screen Viewed)',
+                  );
+                },
+                child: const Text('Screen'),
+              ),
+              OutlinedButton(
+                onPressed: () {
+                  // Long trait name exercises Firebase 24-char property limit
+                  // when that sink is present; other providers accept it.
+                  AppLiquid.client.identify(_userId.text, {
+                    'email': _email.text,
+                    'plan': 'pro',
+                    'very_long_user_property_name_xyz': 'truncated',
+                  });
+                  _snack('identify + long trait name');
+                },
+                child: const Text('Identify (long trait)'),
+              ),
+              OutlinedButton(
+                onPressed: () {
+                  AppLiquid.client.group(
+                    _groupId.text,
+                    {'seats': 40, 'tier': 'pro'},
+                  );
+                  _snack(
+                    'group: ${_groupId.text} (type/key = company)',
+                  );
+                },
+                child: const Text('Group'),
+              ),
+              OutlinedButton(
+                onPressed: () {
+                  // Alias after an anonymous session — Mixpanel needs a prior
+                  // distinct id (anonymous) before alias merges identities.
+                  AppLiquid.client.alias(_userId.text);
+                  _snack('alias -> ${_userId.text}');
+                },
+                child: const Text('Alias'),
+              ),
+              OutlinedButton(
+                onPressed: () async {
+                  await AppLiquid.client.reset();
+                  _snack('reset');
+                },
+                child: const Text('Reset'),
+              ),
+              OutlinedButton(
+                onPressed: () {
+                  // Segment reserved trait keys should land as Spec fields.
+                  AppLiquid.client.identify(_userId.text, {
+                    'email': _email.text,
+                    'name': 'Ada Lovelace',
+                    'phone': '+1-555-0100',
+                    'plan': 'pro',
+                  });
+                  _snack('identify with Segment reserved traits');
+                },
+                child: const Text('Identify (Segment traits)'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 24),
           Text('Delivery', style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 8),
           OutlinedButton(
             onPressed: () async {
               await AppLiquid.client.flush();
-              if (context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Flushed sinks + queue')),
-                );
-              }
+              _snack('Flushed sinks + queue');
             },
             child: const Text('Flush now'),
           ),

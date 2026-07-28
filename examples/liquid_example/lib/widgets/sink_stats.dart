@@ -66,6 +66,9 @@ class _SinkStatsState extends State<SinkStats> {
             Text(
               'inspector buffer: ${AppLiquid.recording.controller.length}',
             ),
+            Text(
+              'real providers: ${AppLiquid.activeProviderIds.isEmpty ? 'none' : AppLiquid.activeProviderIds.join(', ')}',
+            ),
           ],
         ),
       ),

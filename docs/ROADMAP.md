@@ -84,15 +84,19 @@ against the real SDK signature while the assertions check the mapping. This
 covers `deliver()` for every advertised message type, `init()` wiring, and
 `applyConsent`. Test count went 40 → 121.
 
+**Harness half: done.** `examples/liquid_example` optionally constructs
+PostHog / Mixpanel / Amplitude / Segment sinks from `--dart-define` keys
+(no secrets in the tree), persists the offline queue with
+`JsonDeliveryStore`, and exposes Settings → **Provider verification**
+buttons for each message type and the high-risk mapping cases. Firebase still
+needs a configured Firebase app (platform files + `initializeApp`) and is
+documented separately.
+
 **Manual half: outstanding.** Nothing past the vendor SDK's Dart boundary is
 proven — whether the provider's backend accepts the payload, whether events
 appear in the dashboard under the expected names, and whether `applyConsent`
 genuinely stops collection at the vendor. That needs real projects and a
-device.
-
-See [PROVIDER_VERIFICATION.md](PROVIDER_VERIFICATION.md) for the checklist,
-including the six behaviours most likely to be wrong and the offline/consent
-scenarios worth exercising against a live backend.
+device; tick the matrix in [PROVIDER_VERIFICATION.md](PROVIDER_VERIFICATION.md).
 
 Estimate: ~half a day, one-time per provider, worth repeating on major SDK
 upgrades.
