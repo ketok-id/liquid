@@ -1,5 +1,52 @@
 # Changelog
 
+## 0.2.2
+
+Fixes from a review of how the library handles personal data. No type
+signatures change; two behaviour changes are called out below.
+
+- **Fixed: an unreadable delivery queue could permanently break startup.**
+  `QueuedEntry.fromJson` asserted every field and resolved both enums by name,
+  and nothing between it and `Liquid.init()` caught the throw. A write
+  truncated by a process kill or a full disk — or a queue persisted by a build
+  with a `ConsentCategory` this one no longer has — therefore failed
+  initialization on *every* launch, permanently, since nothing ever rewrites
+  the bad blob. `JsonDeliveryStore` now skips entries it cannot decode and
+  treats an undecodable blob as an empty queue, and the delivery engine starts
+  empty rather than propagating a failure from a host-supplied store.
+- **Fixed: revoking consent stopped delivery but not retention.** Queued
+  entries have been re-checked at drain time since 0.1.1, so nothing was ever
+  sent on a stale grant — but a queue that never drained again kept them, on
+  disk wherever a `DeliveryStore` is configured. Consent changes now evict
+  matching entries immediately and write through the persistence debounce,
+  because the point of a withdrawal is to stop retaining the data.
+- **Fixed: an entry inside its retry backoff survived a revocation.** The
+  drain returned not-yet-due entries to the queue before consulting consent,
+  so a revoked event could wait out its backoff — up to `maxBackoff`, five
+  minutes by default — before being dropped. Consent is now judged ahead of
+  the retry schedule.
+- **Behaviour change: `PiiRedactor` also scrubs `context`.** No bundled sink
+  forwards context, so nothing was reaching a provider, but context *is*
+  serialized into the delivery queue — an unredacted value was written to
+  whatever store the app configured, and a custom sink that forwarded context
+  would have leaked silently.
+
+  *Migration:* none required; expect context values under a redacted key to be
+  replaced.
+- **Behaviour change: `DebugSink` is silent in release builds.** Messages
+  carry whatever properties and traits the caller attached, and platform logs
+  are readable outside the app, so a debug sink left in a shipped build leaked
+  data the consent gate never saw. The new `enabled` flag defaults to
+  `!kReleaseMode`, following the precedent `RecordingSink` set with
+  `postDevToolsEvents`.
+
+  *Migration:* pass `DebugSink(enabled: true)` if you were relying on it
+  logging in release.
+- `JsonDeliveryStore` now documents what it actually stores — the full
+  message, in plain text, until the queue drains — with an atomic
+  write-and-rename example and a note to keep the file out of automatic
+  backups.
+
 ## 0.2.1
 
 Delivery-engine hardening. No public API changes; one new optional option.

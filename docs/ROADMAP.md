@@ -30,15 +30,15 @@ Last updated: 2026-07-27.
   tested against a compiler-checked fake vendor client.
 - **0.2.1 — Delivery engine.** Event-loss-during-flush fix, re-entrant
   `flush()`, no polling timer, debounced persistence, pre-`init()` events kept.
-- **Unreleased — Security pass.** A truncated or version-skewed queue store no
-  longer throws out of `Liquid.init()` (it was a permanent startup failure,
-  since nothing rewrites the bad blob). Revoking consent now evicts matching
-  entries from the queue and the store immediately instead of retaining them
-  until some later drain. `PiiRedactor` also scrubs `context`, which is
-  persisted even though no bundled sink forwards it. `DebugSink` is silent in
-  release builds unless explicitly enabled — **a behaviour change** for anyone
-  who was relying on it shipping. `JsonDeliveryStore` documents atomic writes
-  and backup exclusion. Codegen input is validated (P4).
+- **0.2.2 / codegen 0.1.2 — Security pass.** A truncated or version-skewed
+  queue store no longer throws out of `Liquid.init()` (it was a permanent
+  startup failure, since nothing rewrites the bad blob). Revoking consent now
+  evicts matching entries from the queue and the store immediately instead of
+  retaining them until some later drain. `PiiRedactor` also scrubs `context`,
+  which is persisted even though no bundled sink forwards it. `DebugSink` is
+  silent in release builds unless explicitly enabled — **a behaviour change**
+  for anyone who was relying on it shipping. `JsonDeliveryStore` documents
+  atomic writes and backup exclusion. Codegen input is validated (P4).
 
 **Known-good baseline** — regressions against this should be treated as bugs:
 
@@ -97,15 +97,16 @@ scenarios worth exercising against a live backend.
 Estimate: ~half a day, one-time per provider, worth repeating on major SDK
 upgrades.
 
-## P3 — Guard what has been earned
+## P3 — Guard what has been earned — DONE
 
-- **pana in CI**, with a score threshold, so 160/160 cannot silently regress.
-- **Dependency freshness.** `flutter pub outdated` currently reports 16
-  packages held back by constraints. `go_router ^17` is the one to watch: a v18
-  would strand `liquid_go_router` exactly the way it would have stranded the
-  consent banner before the split.
-
-Both are cheap, and both are the kind of thing that rots quietly.
+- **pana in CI.** `score.yml` runs pana per package against a points-lost
+  threshold, on every push to main and weekly, so the score cannot regress
+  silently. It is kept out of the main CI workflow because pana resolves and
+  analyzes each package separately, which is far slower than format/analyze/test.
+- **Dependency freshness.** Dependabot watches every workspace pubspec and the
+  GitHub actions, grouping routine dev-tooling bumps into a single PR.
+  `go_router` remains the one to watch: a v18 would strand `liquid_go_router`
+  exactly the way it would have stranded the consent banner before the split.
 
 ## P4 — Harden the codegen — DONE
 
@@ -148,11 +149,12 @@ unverified integration path.
 
 ## Suggested order
 
-P0, P1 and P4 are done. What remains is **P2 → P3**, with P5 after P2.
+P0, P1, P3 and P4 are done. What remains is **P2**, then P5.
 
-P2 is now the only thing standing between the library and a confident launch:
-it is the one item no amount of local work can close, since it needs provider
-accounts and a device.
+P2 is the only thing standing between the library and a confident launch, and
+the one item no amount of local work can close — it needs provider accounts
+and a device. P5 is deliberately gated behind it, so the first wave of users
+does not land on an unverified integration path.
 
 ## Deferred / not planned
 
