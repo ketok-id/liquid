@@ -19,8 +19,7 @@ class ProviderConfig {
   ProviderConfig._();
 
   /// PostHog project API key (`phc_...`).
-  static const posthogApiKey =
-      String.fromEnvironment('LIQUID_POSTHOG_API_KEY');
+  static const posthogApiKey = String.fromEnvironment('LIQUID_POSTHOG_API_KEY');
 
   /// PostHog host, e.g. `https://us.i.posthog.com` or `https://eu.i.posthog.com`.
   static const posthogHost = String.fromEnvironment(
@@ -29,8 +28,7 @@ class ProviderConfig {
   );
 
   /// Mixpanel project token.
-  static const mixpanelToken =
-      String.fromEnvironment('LIQUID_MIXPANEL_TOKEN');
+  static const mixpanelToken = String.fromEnvironment('LIQUID_MIXPANEL_TOKEN');
 
   /// Amplitude project API key.
   static const amplitudeApiKey =
