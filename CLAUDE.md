@@ -25,6 +25,11 @@ install. The nested `ci` script re-invokes a bare `melos` binary, so that path
 additionally needs `dart pub global activate melos 7.8.2` with
 `~/.pub-cache/bin` on PATH (CI does this explicitly).
 
+A script carrying `packageFilters` (currently `test`) prompts for a package to
+run when stdout is not a TTY, then crashes on `StdinException`. Redirecting or
+piping its output therefore needs `dart run melos run test --no-select`. The
+multi-step `ci` script is unaffected.
+
 Single package / single test — run from inside the package, not the root:
 
 ```bash
