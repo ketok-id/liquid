@@ -58,6 +58,11 @@ only on nullable types, since a default replaces `null`. The value must match
 the type: quote string defaults (`'-'`, not `-`), and an int default on a
 `double` is emitted as a double (`0.0`).
 
+Use the map form for a string default that contains `#` or `: `. In the
+shorthand, YAML reads ` #` as the start of a comment and `: ` as a mapping
+separator before the generator ever sees the value, so `String? = 'a #b'`
+arrives as `String? = 'a` and fails to parse.
+
 ## Generate
 
 ```bash
