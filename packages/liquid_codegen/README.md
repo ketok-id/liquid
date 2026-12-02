@@ -29,10 +29,39 @@ events:
   app_opened:                    # no properties
 ```
 
+### Default values
+
+An optional property is left out of `properties` when it is `null`. Give it a
+default to send that value instead, for example when existing dashboards
+expect every event to carry the key:
+
+```yaml
+events:
+  bid_placed:
+    properties:
+      coupon: String? = '-'      # shorthand
+      item_count:                # map form, same result
+        type: int?
+        default: 0
+```
+
+```dart
+@override
+Map<String, Object?> get properties => {
+      'coupon': coupon ?? '-',
+      'item_count': itemCount ?? 0,
+    };
+```
+
+Defaults are supported for `String`, `int`, `double`, `num` and `bool`, and
+only on nullable types, since a default replaces `null`. The value must match
+the type: quote string defaults (`'-'`, not `-`), and an int default on a
+`double` is emitted as a double (`0.0`).
+
 ## Generate
 
 ```bash
-dart run liquid_codegen -i events.yaml -o lib/analytics/events.g.dart
+dart run liquid_codegen:generate -i events.yaml -o lib/analytics/events.g.dart
 ```
 
 ## Use

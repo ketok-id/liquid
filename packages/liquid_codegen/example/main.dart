@@ -13,6 +13,7 @@ events:
     properties:
       cart_value: double
       item_count: int?      # trailing ? = optional
+      coupon: String? = '-' # sent as '-' instead of dropped when null
   promo_tapped:
     category: marketing     # routed to the marketing consent gate
     properties:
