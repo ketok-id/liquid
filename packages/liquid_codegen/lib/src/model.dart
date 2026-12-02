@@ -5,6 +5,7 @@ class EventProperty {
     required this.name,
     required this.type,
     required this.required,
+    this.defaultValue,
   });
 
   /// Snake or camel case name from YAML (emitted as camelCase field).
@@ -15,6 +16,11 @@ class EventProperty {
 
   /// Whether the constructor requires this property.
   final bool required;
+
+  /// Value sent in place of `null` for an optional property: a [String],
+  /// [int], [double] or [bool]. When `null`, a `null` value is left out of
+  /// [LiquidEvent.properties] instead.
+  final Object? defaultValue;
 
   /// Field name in camelCase.
   String get fieldName => _toCamelCase(name);

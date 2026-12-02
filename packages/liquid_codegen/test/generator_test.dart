@@ -139,4 +139,199 @@ events:
       }
     });
   });
+
+  group('property defaults', () {
+    String generate(String yaml) =>
+        generateEventsLibrary(parseEventSchema(yaml));
+
+    Matcher rejects(List<String> fragments) => throwsA(
+          isA<FormatException>().having(
+            (e) => e.message,
+            'message',
+            allOf([for (final f in fragments) contains(f)]),
+          ),
+        );
+
+    test('a default replaces null instead of dropping the key', () {
+      final code = generate('''
+events:
+  login_success:
+    properties:
+      email:
+        type: String?
+        default: '-'
+      cmd_id: String
+''');
+      expect(code, contains('this.email,'));
+      expect(code, contains('final String? email;'));
+      expect(code, contains("'email': email ?? '-',"));
+      expect(code, isNot(contains('if (email != null)')));
+      expect(code, contains("'cmd_id': cmdId,"));
+    });
+
+    test('the shorthand form generates the same code as the map form', () {
+      final mapForm = generate('''
+events:
+  bid_placed:
+    properties:
+      email:
+        type: String?
+        default: '-'
+      price:
+        type: int?
+        default: 0
+''');
+      final shorthand = generate('''
+events:
+  bid_placed:
+    properties:
+      email: String? = '-'
+      price: int? = 0
+''');
+      expect(shorthand, mapForm);
+    });
+
+    test('each supported type is emitted as a Dart literal', () {
+      final code = generate('''
+events:
+  bid_placed:
+    properties:
+      label: String? = "none"
+      price: int? = 0
+      ratio: double? = 0
+      score: num? = 1.5
+      is_auto: bool? = false
+''');
+      expect(code, contains("'label': label ?? 'none',"));
+      expect(code, contains("'price': price ?? 0,"));
+      expect(code, contains("'ratio': ratio ?? 0.0,"));
+      expect(code, contains("'score': score ?? 1.5,"));
+      expect(code, contains("'is_auto': isAuto ?? false,"));
+    });
+
+    test('a nullable property without a default is still dropped', () {
+      final code = generate('''
+events:
+  bid_placed:
+    properties:
+      note: String?
+''');
+      expect(code, contains("if (note != null) 'note': note,"));
+    });
+
+    test(r'a quote or $ in a String default is escaped', () {
+      final code = generate(r'''
+events:
+  bid_placed:
+    properties:
+      note:
+        type: String?
+        default: "it's $x"
+''');
+      expect(code, contains(r"'note': note ?? 'it\'s \$x',"));
+    });
+
+    test('a default must match the declared type', () {
+      expect(
+        () => parseEventSchema('''
+events:
+  bid_placed:
+    properties:
+      price: int? = '0'
+'''),
+        rejects(['price', 'bid_placed', 'int']),
+      );
+      expect(
+        () => parseEventSchema('''
+events:
+  bid_placed:
+    properties:
+      ratio: double? = .nan
+'''),
+        rejects(['ratio', 'double']),
+      );
+    });
+
+    test('an unquoted dash for a String default is rejected with a hint', () {
+      expect(
+        () => parseEventSchema('''
+events:
+  bid_placed:
+    properties:
+      email: String? = -
+'''),
+        rejects(['email', 'Quote it']),
+      );
+    });
+
+    test('a default needs a nullable type', () {
+      expect(
+        () => parseEventSchema('''
+events:
+  bid_placed:
+    properties:
+      price: int = 0
+'''),
+        rejects(['price', 'non-nullable', 'int?']),
+      );
+    });
+
+    test('a default on an unsupported type is rejected', () {
+      expect(
+        () => parseEventSchema('''
+events:
+  bid_placed:
+    properties:
+      tags:
+        type: List<String>?
+        default: []
+'''),
+        rejects(['tags', 'List<String>', 'String, int, double, num, bool']),
+      );
+    });
+
+    test('an explicit null default and unknown keys are rejected', () {
+      expect(
+        () => parseEventSchema('''
+events:
+  bid_placed:
+    properties:
+      email:
+        type: String?
+        default: null
+'''),
+        rejects(['email', 'not a valid String']),
+      );
+      expect(
+        () => parseEventSchema('''
+events:
+  bid_placed:
+    properties:
+      email:
+        type: String?
+        fallback: '-'
+'''),
+        rejects(['email', 'fallback']),
+      );
+    });
+
+    test('a hand-built schema cannot inject a default through toString', () {
+      final schema = EventSchema(
+        events: [
+          EventDefinition(
+            name: 'bid_placed',
+            properties: [
+              EventProperty(
+                name: 'note',
+                type: 'Object',
+                required: false,
+                defaultValue: Uri.parse('x'),
+              ),
+            ],
+          ),
+        ],
+      );
+      expect(() => generateEventsLibrary(schema), throwsArgumentError);
+    });
+  });
 }

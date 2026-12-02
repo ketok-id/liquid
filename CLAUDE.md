@@ -42,7 +42,7 @@ Demo app and codegen CLI:
 
 ```bash
 cd examples/liquid_example && flutter run          # fake sinks, no API keys needed
-dart run liquid_codegen -i events.yaml -o lib/events.g.dart
+dart run liquid_codegen:generate -i events.yaml -o lib/events.g.dart
 ```
 
 Use **Flutter 3.41.9** — both workflows pin it.

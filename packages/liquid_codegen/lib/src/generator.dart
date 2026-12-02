@@ -67,7 +67,19 @@ void _writeEvent(StringBuffer buffer, EventDefinition event) {
     buffer.writeln('  @override');
     buffer.writeln('  Map<String, Object?> get properties => {');
     for (final p in event.properties) {
-      if (p.required) {
+      final defaultValue = p.defaultValue;
+      if (defaultValue != null) {
+        if (p.required) {
+          throw ArgumentError(
+            'Property "${p.name}" on event "${event.name}" is required, so a '
+            'default would never apply.',
+          );
+        }
+        buffer.writeln(
+          "        '${_literal(p.mapKey)}': "
+          '${p.fieldName} ?? ${_defaultLiteral(defaultValue)},',
+        );
+      } else if (p.required) {
         buffer.writeln("        '${_literal(p.mapKey)}': ${p.fieldName},");
       } else {
         buffer.writeln(
@@ -84,6 +96,24 @@ void _writeEvent(StringBuffer buffer, EventDefinition event) {
 String _nullable(String type) {
   if (type.endsWith('?')) return type;
   return '$type?';
+}
+
+/// Renders a property default as a Dart literal.
+///
+/// [parseEventSchema] only produces strings, finite numbers and bools, but
+/// this backs public API that may be handed any value, so anything else is
+/// rejected rather than written into the source via `toString()`.
+String _defaultLiteral(Object value) {
+  return switch (value) {
+    String() => "'${_literal(value)}'",
+    bool() || int() => '$value',
+    double() when value.isFinite => '$value',
+    _ => throw ArgumentError.value(
+        value,
+        'defaultValue',
+        'must be a String, int, finite double or bool',
+      ),
+  };
 }
 
 /// Escapes [value] for emission inside a single-quoted Dart string literal.
