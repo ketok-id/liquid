@@ -1,13 +1,15 @@
 # Changelog
 
-## Unreleased
+## 0.1.3
 
 - **Optional properties can declare a default**, sent in place of `null`
   instead of leaving the key out: `coupon: String? = '-'`, or the map form
   `{type: int?, default: 0}`. Supported for `String`, `int`, `double`, `num`
   and `bool`. A default is validated against its type and only allowed on a
   nullable type, and string defaults go through the same escaping as names.
-  Schemas without defaults generate exactly what they did before.
+  Schemas without defaults generate exactly what they did before. Use the
+  map form for a string default containing `#` or `: `, which YAML would
+  otherwise read as a comment or a mapping in the shorthand.
 - **The README now shows the working CLI command**,
   `dart run liquid_codegen:generate`. The previous `dart run liquid_codegen`
   looked for a `bin/liquid_codegen.dart` that does not exist.
