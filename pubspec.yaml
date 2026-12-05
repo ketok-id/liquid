@@ -19,6 +19,7 @@ workspace:
   - packages/liquid_analytics_ui
   - packages/liquid_go_router
   - packages/liquid_codegen
+  - packages/liquid_clarity
   - examples/liquid_example
 
 dev_dependencies:

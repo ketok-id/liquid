@@ -161,6 +161,26 @@ constructing those sinks at all until consent is granted.
 - ☐ **Revoke consent while events are queued**, then flush, and confirm they
   are dropped rather than sent. This is the 0.1.1 / 0.2.2 headline guarantee.
 
+### Clarity (session replay)
+
+Clarity recordings appear within minutes as live sessions and fully after 30
+minutes to 2 hours. Use a real device; Clarity does not run on desktop or web.
+
+- ☐ Before granting `sessionReplay`, use the app for a minute and confirm no
+  session appears in the dashboard.
+- ☐ Grant it, and confirm a session appears and the app kept its state (the
+  Clarity root widget is inserted above it).
+- ☐ Screens are named by the sanitized liquid screen name (`/users/:id`, not
+  `/users/42`), and `track` events appear as custom events.
+- ☐ With `ClarityUserIdPolicy.none()`, no custom user id is shown; with
+  `hashed`, a 64-character hex id is shown.
+- ☐ A `ClarityMask`ed widget is masked in the recording.
+- ☐ A page in `ClarityRouteObserver`'s list shows as a gap in the recording.
+- ☐ Revoke `sessionReplay` mid-session and confirm the recording stops there.
+  Relaunch with it denied and confirm no new session appears.
+- ☐ After `reset`, a new session starts. Note whether Clarity carries the old
+  custom user id or tags into it; the docs do not say.
+
 ## Recording the result
 
 Note the SDK versions verified against, since these checks are only valid for
@@ -173,3 +193,4 @@ the versions tested:
 | Mixpanel | `mixpanel_flutter ^2.12.0` | | |
 | Amplitude | `amplitude_flutter ^4.6.1` | | |
 | Segment | `segment_analytics ^1.1.11` | | |
+| Clarity | `clarity_flutter ^1.10.1` | | |

@@ -1,0 +1,34 @@
+name: liquid_clarity
+description: >-
+  Microsoft Clarity destination for liquid_analytics — session replay and
+  heatmaps that only record after a sessionReplay consent grant, with screen
+  masking and route-level pausing.
+version: 0.1.0
+license: MIT
+repository: https://github.com/ketok-id/liquid/tree/main/packages/liquid_clarity
+issue_tracker: https://github.com/ketok-id/liquid/issues
+homepage: https://github.com/ketok-id/liquid
+topics:
+  - analytics
+  - clarity
+  - session-replay
+  - flutter
+
+environment:
+  sdk: ^3.8.0
+  flutter: ">=3.32.0"
+
+resolution: workspace
+
+dependencies:
+  clarity_flutter: ^1.10.1
+  crypto: ^3.0.3
+  flutter:
+    sdk: flutter
+  liquid_analytics: ^0.2.2
+  meta: ^1.15.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
