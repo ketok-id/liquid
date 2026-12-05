@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- `LiquidConsentSheet` has a label ("Session recording") and description for
+  `ConsentCategory.sessionReplay`. It is not in `showLiquidConsentSheet`'s
+  default categories, so apps that do not record sessions show no toggle for
+  it; pass it in `categories` to offer it.
+- Requires the `liquid_analytics` release that adds
+  `ConsentCategory.sessionReplay`.
+
 ## 0.2.0
 
 - **BREAKING — GoRouter helpers moved to `liquid_go_router`.**

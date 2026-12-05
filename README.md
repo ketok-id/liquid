@@ -59,6 +59,7 @@ liquid combines all three:
     ├── liquid_mixpanel   (MixpanelSink)
     ├── liquid_amplitude  (AmplitudeSink)
     ├── liquid_segment    (SegmentSink — one destination)
+    ├── liquid_clarity    (ClaritySink — session replay, own consent)
     └── … your own LiquidSink
 ```
 
@@ -72,6 +73,7 @@ liquid combines all three:
 | [`liquid_mixpanel`](packages/liquid_mixpanel) | 0.2.0 | Mixpanel adapter (People, groups, opt-out) |
 | [`liquid_amplitude`](packages/liquid_amplitude) | 0.2.0 | Amplitude adapter (groups, EU, opt-out) |
 | [`liquid_segment`](packages/liquid_segment) | 0.2.0 | Segment as *one destination* (not a hub) |
+| [`liquid_clarity`](packages/liquid_clarity) | 0.1.0 (unreleased) | Microsoft Clarity session replay, started only on a `sessionReplay` grant |
 | [`liquid_analytics_ui`](packages/liquid_analytics_ui) | 0.2.0 | Consent banner/sheet widgets + event inspector |
 | [`liquid_go_router`](packages/liquid_go_router) | 0.2.0 | GoRouter screen tracking (separate, so the UI kit stays go_router-free) |
 | [`liquid_codegen`](packages/liquid_codegen) | 0.1.3 | Optional YAML → typed `LiquidEvent` CLI |

@@ -92,6 +92,11 @@ corresponding test before changing them:
   suspect this first when a sink receives nothing.
 - **`ConsentCategory.necessary`** is always granted and bypasses the map;
   `Liquid.reset()` is emitted under it.
+- **`ConsentCategory.sessionReplay`** is its own opt-in, separate from
+  `analytics`. The gate only governs messages, so a replay integration must
+  watch `statusOf(sessionReplay)` itself and never record before a grant.
+  The codegen CLI mirrors the category names as strings in `parser.dart`
+  (`_knownCategories`) and must be kept in sync with the enum.
 - A sink only receives a message if it advertises the matching
   `LiquidCapability` (`LiquidMessage.capability`).
 
@@ -104,6 +109,7 @@ Everything else depends on it, never on each other:
 |---|---|
 | `liquid_analytics` | Client, message model, consent, middleware, delivery engine, sink interface, `FakeSink`/`DebugSink`, navigator observer |
 | `liquid_firebase` `liquid_posthog` `liquid_mixpanel` `liquid_amplitude` `liquid_segment` | One provider adapter each |
+| `liquid_clarity` | Microsoft Clarity session replay: `ClarityRecorder` + `LiquidClarity` gate the native recorder on `sessionReplay`, `ClaritySink` labels recordings |
 | `liquid_analytics_ui` | Consent banner/sheet, `RecordingSink`, in-app inspector (no third-party deps) |
 | `liquid_go_router` | GoRouter observer — split out so the UI kit stays go_router-free |
 | `liquid_codegen` | Pure-Dart YAML → typed `LiquidEvent` CLI, no core dependency |

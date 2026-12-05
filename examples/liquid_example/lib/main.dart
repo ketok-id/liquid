@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:liquid_clarity/liquid_clarity.dart';
 
 import 'analytics/app_liquid.dart';
 import 'router.dart';
@@ -6,7 +7,19 @@ import 'router.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await AppLiquid.init();
-  runApp(const LiquidExampleApp());
+
+  const app = LiquidExampleApp();
+  final clarity = AppLiquid.clarity;
+  runApp(
+    clarity == null
+        ? app
+        // Clarity is only initialized once session recording is granted.
+        : LiquidClarity(
+            recorder: clarity,
+            consent: AppLiquid.client.consent,
+            child: app,
+          ),
+  );
 }
 
 /// Root widget for the liquid example.

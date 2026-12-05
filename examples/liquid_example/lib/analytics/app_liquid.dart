@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:liquid_amplitude/liquid_amplitude.dart';
 import 'package:liquid_analytics/liquid_analytics.dart';
 import 'package:liquid_analytics_ui/liquid_analytics_ui.dart';
+import 'package:liquid_clarity/liquid_clarity.dart';
 import 'package:liquid_mixpanel/liquid_mixpanel.dart';
 import 'package:liquid_posthog/liquid_posthog.dart';
 import 'package:liquid_segment/liquid_segment.dart';
@@ -39,6 +40,11 @@ class AppLiquid {
 
   /// Ids of real provider sinks that were constructed in [init].
   static List<String> activeProviderIds = const [];
+
+  /// Microsoft Clarity's recorder, or `null` without
+  /// `LIQUID_CLARITY_PROJECT_ID`. Recording starts only once session
+  /// recording consent is granted; see `LiquidClarity` in `main.dart`.
+  static ClarityRecorder? clarity;
 
   /// Builds and initializes the client. Call once from [main].
   static Future<void> init() async {
@@ -133,6 +139,26 @@ class AppLiquid {
         AmplitudeSink(
           apiKey: ProviderConfig.amplitudeApiKey,
           groupType: 'company',
+        ),
+      );
+    }
+
+    if (ProviderConfig.clarityProjectId.isNotEmpty) {
+      final recorder = ClarityRecorder(
+        config: ClarityConfig(
+          projectId: ProviderConfig.clarityProjectId,
+          logLevel: kReleaseMode ? LogLevel.None : LogLevel.Info,
+        ),
+      );
+      clarity = recorder;
+      sinks.add(
+        ClaritySink(
+          recorder: recorder,
+          mapper: const ClarityMessageMapper(
+            // A demo salt. A real app keeps its salt out of source control.
+            userId: ClarityUserIdPolicy.hashed(salt: 'liquid-example'),
+            traitTags: {'plan'},
+          ),
         ),
       );
     }

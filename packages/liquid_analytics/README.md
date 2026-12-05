@@ -94,6 +94,17 @@ category that was dropped this way.
 Leave the map empty to turn category routing off entirely, and every capable
 sink receives everything the consent gate lets through.
 
+### Session replay
+
+`ConsentCategory.sessionReplay` is a separate opt-in for recording the
+user's screen, kept apart from `analytics` because a recording captures far
+more than an event. Granting analytics does not grant it.
+
+The gate only governs messages. A replay SDK records natively, outside the
+pipeline, so its integration must read
+`liquid.consent.statusOf(ConsentCategory.sessionReplay)` itself: do not start
+recording until it is granted, and stop or pause when it is revoked.
+
 ### Persist consent across launches
 
 liquid keeps consent **in memory only**. Seed it from storage with

@@ -51,6 +51,10 @@ jobs:
           # Allowed points lost per package (pana exits non-zero when
           # max - granted > threshold).
           #
+          # liquid_clarity is unverified until its first publish; 10 is a
+          # placeholder because clarity_flutter is Android/iOS only and not
+          # wasm-ready. Tighten it once pana has scored the published package.
+          #
           # posthog / mixpanel / segment are capped at 150/160 because
           # posthog_flutter, mixpanel_flutter and segment_analytics are not
           # wasm-ready, costing 10 points under "Platform support". That is
@@ -67,6 +71,7 @@ jobs:
             [liquid_posthog]=10
             [liquid_mixpanel]=10
             [liquid_segment]=10
+            [liquid_clarity]=10
           )
 
           failed=()

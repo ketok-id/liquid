@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../analytics/app_liquid.dart';
 import '../analytics/events.dart';
@@ -38,6 +39,12 @@ class CartScreen extends StatelessWidget {
               },
               icon: const Icon(Icons.payment),
               label: const Text('Start checkout (\$58)'),
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: () => context.pushNamed('payment'),
+              icon: const Icon(Icons.lock_outline),
+              label: const Text('Enter payment details'),
             ),
           ],
         ),

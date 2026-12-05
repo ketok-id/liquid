@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:liquid_analytics/liquid_analytics.dart';
 import 'package:liquid_analytics_ui/liquid_analytics_ui.dart';
+import 'package:liquid_clarity/liquid_clarity.dart';
 
 import 'analytics/app_liquid.dart';
 
@@ -48,8 +49,14 @@ class ExampleShell extends StatelessWidget {
               },
             ),
           ),
+          // The inspector shows raw event payloads; keep it out of
+          // session recordings.
           if (kDebugMode)
-            LiquidInspector(controller: AppLiquid.recording.controller),
+            ClarityMask(
+              child: LiquidInspector(
+                controller: AppLiquid.recording.controller,
+              ),
+            ),
         ],
       ),
       bottomNavigationBar: NavigationBar(

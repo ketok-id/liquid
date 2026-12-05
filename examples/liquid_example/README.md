@@ -35,7 +35,8 @@ flutter run -d <device_id> \
   --dart-define=LIQUID_POSTHOG_HOST=https://us.i.posthog.com \
   --dart-define=LIQUID_MIXPANEL_TOKEN=... \
   --dart-define=LIQUID_AMPLITUDE_API_KEY=... \
-  --dart-define=LIQUID_SEGMENT_WRITE_KEY=...
+  --dart-define=LIQUID_SEGMENT_WRITE_KEY=... \
+  --dart-define=LIQUID_CLARITY_PROJECT_ID=...
 ```
 
 Prefer a physical device. On launch, look for
@@ -45,6 +46,11 @@ cases.
 
 Firebase needs platform config files and is not dart-define driven; see
 `docs/PROVIDER_VERIFICATION.md`.
+
+Clarity (session replay) does not record until you grant **Session
+recording** in Settings, separately from analytics. Cart > **Enter payment
+details** opens a page where recording is paused. The Clarity card in Settings
+shows whether it is recording and the current session URL.
 
 ## What to try
 

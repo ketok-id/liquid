@@ -64,4 +64,64 @@ void main() {
       ConsentStatus.denied,
     );
   });
+
+  testWidgets('consent sheet can offer session recording', (tester) async {
+    final controller = ConsentController(const ConsentPolicy());
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: LiquidConsentSheet(
+            controller: controller,
+            categories: const [
+              ConsentCategory.analytics,
+              ConsentCategory.sessionReplay,
+            ],
+            onSave: () {},
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Session recording'), findsOneWidget);
+
+    // Enable recording only.
+    await tester.tap(find.byType(Switch).last);
+    await tester.pump();
+    await tester.tap(find.text('Save'));
+    await tester.pump();
+
+    expect(
+      controller.statusOf(ConsentCategory.sessionReplay),
+      ConsentStatus.granted,
+    );
+    expect(
+      controller.statusOf(ConsentCategory.analytics),
+      ConsentStatus.denied,
+    );
+  });
+
+  testWidgets('consent sheet hides session recording by default',
+      (tester) async {
+    final controller = ConsentController(const ConsentPolicy());
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () => showLiquidConsentSheet(
+              context: context,
+              controller: controller,
+            ),
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Analytics'), findsOneWidget);
+    expect(find.text('Session recording'), findsNothing);
+  });
 }

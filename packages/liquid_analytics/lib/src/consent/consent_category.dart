@@ -16,4 +16,15 @@ enum ConsentCategory {
 
   /// Personalization and A/B testing.
   personalization,
+
+  /// Session replay: recording what the user sees and does on screen so a
+  /// session can be played back (for example Microsoft Clarity or PostHog
+  /// session replay).
+  ///
+  /// Kept apart from [analytics] because a recording captures far more than
+  /// an event does, so it warrants its own opt-in. A replay integration should
+  /// not start recording until this category is granted, and should stop or
+  /// pause when it is revoked; liquid's gate only governs messages, not a
+  /// vendor's native recorder.
+  sessionReplay,
 }
