@@ -8,7 +8,8 @@
 ///   --dart-define=LIQUID_POSTHOG_HOST=https://us.i.posthog.com \
 ///   --dart-define=LIQUID_MIXPANEL_TOKEN=... \
 ///   --dart-define=LIQUID_AMPLITUDE_API_KEY=... \
-///   --dart-define=LIQUID_SEGMENT_WRITE_KEY=...
+///   --dart-define=LIQUID_SEGMENT_WRITE_KEY=... \
+///   --dart-define=LIQUID_CLARITY_PROJECT_ID=...
 /// ```
 ///
 /// Empty values mean "do not construct that sink". The demo still runs with
@@ -38,12 +39,18 @@ class ProviderConfig {
   static const segmentWriteKey =
       String.fromEnvironment('LIQUID_SEGMENT_WRITE_KEY');
 
+  /// Microsoft Clarity project id (Clarity dashboard, Settings > Setup).
+  /// Recording still waits for a session recording consent grant.
+  static const clarityProjectId =
+      String.fromEnvironment('LIQUID_CLARITY_PROJECT_ID');
+
   /// Whether any real provider key is set.
   static bool get hasAnyRealProvider =>
       posthogApiKey.isNotEmpty ||
       mixpanelToken.isNotEmpty ||
       amplitudeApiKey.isNotEmpty ||
-      segmentWriteKey.isNotEmpty;
+      segmentWriteKey.isNotEmpty ||
+      clarityProjectId.isNotEmpty;
 
   /// Human-readable list of providers that will be constructed.
   static List<String> get enabledProviderIds {
@@ -52,6 +59,7 @@ class ProviderConfig {
     if (mixpanelToken.isNotEmpty) ids.add('mixpanel');
     if (amplitudeApiKey.isNotEmpty) ids.add('amplitude');
     if (segmentWriteKey.isNotEmpty) ids.add('segment');
+    if (clarityProjectId.isNotEmpty) ids.add('clarity');
     return ids;
   }
 }

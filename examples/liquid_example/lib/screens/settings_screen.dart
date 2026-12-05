@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:liquid_analytics/liquid_analytics.dart';
 import 'package:liquid_analytics_ui/liquid_analytics_ui.dart';
+import 'package:liquid_clarity/liquid_clarity.dart';
 
 import '../analytics/app_liquid.dart';
 
@@ -46,6 +47,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
         children: [
           Text('Identity', style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 8),
+          // Shown masked in Clarity recordings in every masking mode.
+          const ClarityMask(
+            child: Card(
+              child: ListTile(
+                leading: Icon(Icons.person_outline),
+                title: Text('Ada Lovelace'),
+                subtitle: Text('ada@example.com'),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
           TextField(
             controller: _userId,
             decoration: const InputDecoration(
@@ -100,6 +112,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     onGrant: () => consent.grant(ConsentCategory.marketing),
                     onDeny: () => consent.deny(ConsentCategory.marketing),
                   ),
+                  _ConsentTile(
+                    label: AppLiquid.clarity == null
+                        ? 'Session recording (Clarity not configured)'
+                        : 'Session recording',
+                    status: consent.statusOf(ConsentCategory.sessionReplay),
+                    onGrant: () => consent.grant(ConsentCategory.sessionReplay),
+                    onDeny: () => consent.deny(ConsentCategory.sessionReplay),
+                  ),
+                  if (AppLiquid.clarity case final clarity?)
+                    _ClarityStatus(recorder: clarity),
                 ],
               );
             },
@@ -110,6 +132,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
               showLiquidConsentSheet(
                 context: context,
                 controller: consent,
+                categories: const [
+                  ConsentCategory.analytics,
+                  ConsentCategory.marketing,
+                  ConsentCategory.personalization,
+                  ConsentCategory.sessionReplay,
+                ],
               );
             },
             child: const Text('Open consent sheet'),
@@ -266,6 +294,36 @@ class _ConsentTile extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Live Clarity recorder state, for checking the dashboard against the app.
+class _ClarityStatus extends StatelessWidget {
+  const _ClarityStatus({required this.recorder});
+
+  final ClarityRecorder recorder;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: recorder,
+      builder: (context, _) {
+        final state = !recorder.isStarted
+            ? 'not started'
+            : recorder.isRecording
+                ? 'recording'
+                : 'paused';
+        return Card(
+          child: ListTile(
+            leading: const Icon(Icons.videocam_outlined),
+            title: Text('Clarity: $state'),
+            subtitle: SelectableText(
+              recorder.sessionUrl ?? 'No session URL yet',
+            ),
+          ),
+        );
+      },
     );
   }
 }

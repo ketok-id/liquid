@@ -44,7 +44,8 @@ flutter run -d <device_id> \
   --dart-define=LIQUID_POSTHOG_HOST=https://us.i.posthog.com \
   --dart-define=LIQUID_MIXPANEL_TOKEN=... \
   --dart-define=LIQUID_AMPLITUDE_API_KEY=... \
-  --dart-define=LIQUID_SEGMENT_WRITE_KEY=...
+  --dart-define=LIQUID_SEGMENT_WRITE_KEY=... \
+  --dart-define=LIQUID_CLARITY_PROJECT_ID=...
 ```
 
 Only the defines you set construct a sink. On launch the log line
@@ -163,23 +164,34 @@ constructing those sinks at all until consent is granted.
 
 ### Clarity (session replay)
 
-Clarity recordings appear within minutes as live sessions and fully after 30
-minutes to 2 hours. Use a real device; Clarity does not run on desktop or web.
+Run the example with `LIQUID_CLARITY_PROJECT_ID` on a real Android or iOS
+device; Clarity does not run on desktop or web. Live sessions show in the
+dashboard within minutes, complete recordings after 30 minutes to 2 hours.
+Settings shows a **Clarity** card with the recorder state (`not started`,
+`recording`, `paused`) and the current session URL.
 
-- ☐ Before granting `sessionReplay`, use the app for a minute and confirm no
-  session appears in the dashboard.
-- ☐ Grant it, and confirm a session appears and the app kept its state (the
-  Clarity root widget is inserted above it).
-- ☐ Screens are named by the sanitized liquid screen name (`/users/:id`, not
-  `/users/42`), and `track` events appear as custom events.
-- ☐ With `ClarityUserIdPolicy.none()`, no custom user id is shown; with
-  `hashed`, a 64-character hex id is shown.
-- ☐ A `ClarityMask`ed widget is masked in the recording.
-- ☐ A page in `ClarityRouteObserver`'s list shows as a gap in the recording.
-- ☐ Revoke `sessionReplay` mid-session and confirm the recording stops there.
-  Relaunch with it denied and confirm no new session appears.
-- ☐ After `reset`, a new session starts. Note whether Clarity carries the old
-  custom user id or tags into it; the docs do not say.
+- ☐ **No grant, no recording.** Accept analytics only, browse for a minute,
+  and confirm the Clarity card says `not started` and no session appears.
+- ☐ **Grant starts it.** Settings > Consent > Session recording > Grant. The
+  card turns to `recording` with a session URL, and the shop and cart keep
+  their state.
+- ☐ **Labels.** The recording's pages follow liquid screen names, and
+  `checkout_started` / `payment_submitted` appear as custom events. Event
+  properties are not attached.
+- ☐ **User id is hashed.** Identify user (`user_demo`) and confirm the custom
+  user id is a 64-character hex string and that the `plan` tag is set. The
+  email must not appear anywhere.
+- ☐ **Masking.** The Ada Lovelace profile card in Settings, every text field,
+  and the debug inspector panel are masked. The rest of the screen is not
+  blanked by masking the full-screen inspector overlay.
+- ☐ **Pause on payment.** Cart > Enter payment details. The card shows
+  `paused` while the page is open and the recording has a gap for it; it
+  resumes after Pay or back.
+- ☐ **Revocation.** Deny session recording mid-session: the card shows
+  `paused` and the recording stops there. Kill and relaunch with it still
+  denied: the card says `not started` and no new session appears.
+- ☐ **Reset.** Reset session starts a new Clarity session. Note whether the
+  old custom user id or `plan` tag carries into it; Clarity's docs do not say.
 
 ## Recording the result
 
