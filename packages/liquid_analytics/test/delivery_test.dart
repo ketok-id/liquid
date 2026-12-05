@@ -377,5 +377,17 @@ void main() {
       expect(restored.category, ConsentCategory.analytics);
       expect(restored.timestamp, DateTime.utc(2026, 7, 24));
     });
+
+    test('every consent category survives a round-trip', () {
+      // The queue persists category by name, so a new category has to decode.
+      for (final category in ConsentCategory.values) {
+        final message = LiquidMessage(
+          type: LiquidMessageType.track,
+          name: 'e',
+          category: category,
+        );
+        expect(LiquidMessage.fromJson(message.toJson()).category, category);
+      }
+    });
   });
 }

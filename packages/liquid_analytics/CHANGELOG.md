@@ -1,5 +1,27 @@
 # Changelog
 
+## Unreleased
+
+- **BREAKING — new `ConsentCategory.sessionReplay`.** Screen recording
+  captures far more than an event, so it gets its own opt-in instead of
+  riding on `analytics`. Like every other category it starts `unknown`, is
+  denied under `requireOptIn` until granted, and is included by `grantAll()`
+  and `denyAll()`.
+
+  *Migration:* an exhaustive `switch` over `ConsentCategory` needs a
+  `sessionReplay` case. A non-empty `ConsentPolicy.map` without a
+  `sessionReplay` entry routes those messages to no sink, as with any
+  unmapped category. Code that persists consent by iterating
+  `ConsentCategory.values` picks the new category up without changes.
+
+  liquid's gate governs messages, not a vendor's native recorder: a replay
+  integration has to watch `statusOf(ConsentCategory.sessionReplay)` itself
+  and not record until it is granted.
+
+  A queue persisted by this version and read by 0.2.2 drops entries in the
+  new category rather than failing, since 0.2.2 skips entries it cannot
+  decode.
+
 ## 0.2.2
 
 Fixes from a review of how the library handles personal data. No type

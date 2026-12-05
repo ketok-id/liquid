@@ -36,6 +36,19 @@ events:
     );
   });
 
+  test('sessionReplay is a known category', () {
+    const yaml = '''
+events:
+  replay_bookmarked:
+    category: sessionReplay
+''';
+    final code = generateEventsLibrary(parseEventSchema(yaml));
+    expect(
+      code,
+      contains('ConsentCategory get category => ConsentCategory.sessionReplay'),
+    );
+  });
+
   test('event with no properties', () {
     const yaml = '''
 events:

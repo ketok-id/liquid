@@ -12,6 +12,7 @@ const _knownCategories = <String>{
   'analytics',
   'marketing',
   'personalization',
+  'sessionReplay',
 };
 
 /// Names that convert cleanly into a Dart identifier and cannot break out of

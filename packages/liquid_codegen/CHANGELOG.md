@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- `sessionReplay` is accepted as an event `category`. The generated code needs
+  a `liquid_analytics` version that defines `ConsentCategory.sessionReplay`.
+
 ## 0.1.3
 
 - **Optional properties can declare a default**, sent in place of `null`

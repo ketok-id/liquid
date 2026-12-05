@@ -6,6 +6,21 @@ import 'package:liquid_analytics/liquid_analytics.dart';
 /// Use when you need finer control than [LiquidConsentBanner] (analytics vs
 /// marketing vs personalization).
 ///
+/// [ConsentCategory.sessionReplay] is not shown by default, since most apps
+/// have no replay integration and a toggle for it would describe something
+/// that does not happen. Add it to [categories] when the app records sessions:
+///
+/// ```dart
+/// await showLiquidConsentSheet(
+///   context: context,
+///   controller: liquid.consent,
+///   categories: const [
+///     ConsentCategory.analytics,
+///     ConsentCategory.sessionReplay,
+///   ],
+/// );
+/// ```
+///
 /// ```dart
 /// await showLiquidConsentSheet(
 ///   context: context,
@@ -93,6 +108,7 @@ class _LiquidConsentSheetState extends State<LiquidConsentSheet> {
         ConsentCategory.analytics => 'Analytics',
         ConsentCategory.marketing => 'Marketing',
         ConsentCategory.personalization => 'Personalization',
+        ConsentCategory.sessionReplay => 'Session recording',
         ConsentCategory.necessary => 'Necessary',
       };
 
@@ -105,6 +121,9 @@ class _LiquidConsentSheetState extends State<LiquidConsentSheet> {
           'Measure campaigns and advertising performance.',
         ConsentCategory.personalization =>
           'Tailor content and experiments to you.',
+        ConsentCategory.sessionReplay =>
+          'Record your screen while you use the app so we can replay '
+              'sessions and fix problems.',
         ConsentCategory.necessary => 'Required for the app to work.',
       };
 

@@ -436,6 +436,102 @@ void main() {
       expect(lines, isEmpty);
     });
   });
+
+  group('session replay category', () {
+    test('is opt-in on its own: granting analytics does not grant it', () {
+      final consent = ConsentController(const ConsentPolicy());
+
+      expect(
+        consent.decisionFor(ConsentCategory.sessionReplay),
+        ConsentStatus.unknown,
+      );
+
+      consent.grant(ConsentCategory.analytics);
+      expect(
+        consent.statusOf(ConsentCategory.sessionReplay),
+        ConsentStatus.unknown,
+      );
+
+      consent.grant(ConsentCategory.sessionReplay);
+      expect(
+        consent.decisionFor(ConsentCategory.sessionReplay),
+        ConsentStatus.granted,
+      );
+    });
+
+    test('grantAll and denyAll include it', () {
+      final consent = ConsentController(const ConsentPolicy())..grantAll();
+      expect(
+        consent.statusOf(ConsentCategory.sessionReplay),
+        ConsentStatus.granted,
+      );
+
+      consent.denyAll();
+      expect(
+        consent.statusOf(ConsentCategory.sessionReplay),
+        ConsentStatus.denied,
+      );
+    });
+
+    test('its messages wait for their own grant and reach only mapped sinks',
+        () async {
+      final firebase = FakeSink(id: 'firebase');
+      final clarity = FakeSink(id: 'clarity');
+      final liquid = Liquid(
+        sinks: [firebase, clarity],
+        consent: const ConsentPolicy(
+          map: {
+            ConsentCategory.analytics: ['firebase'],
+            ConsentCategory.sessionReplay: ['clarity'],
+          },
+        ),
+      );
+      await liquid.init();
+
+      liquid.log(const _ReplayMarker());
+      liquid.consent.grant(ConsentCategory.analytics);
+      await liquid.flush();
+      expect(clarity.messages, isEmpty, reason: 'analytics is not replay');
+      expect(liquid.bufferedCount, 1);
+
+      liquid.consent.grant(ConsentCategory.sessionReplay);
+      await liquid.flush();
+      expect(clarity.tracks.map((m) => m.name), ['replay_marker']);
+      expect(firebase.messages, isEmpty);
+      await liquid.dispose();
+    });
+
+    test('an existing map without a sessionReplay entry fails closed',
+        () async {
+      // An app upgrading from 0.2.x has a map with no entry for the new
+      // category. Its messages must go nowhere rather than to every sink.
+      final firebase = FakeSink(id: 'firebase');
+      final liquid = Liquid(
+        sinks: [firebase],
+        consent: const ConsentPolicy(
+          requireOptIn: false,
+          map: {
+            ConsentCategory.analytics: ['firebase'],
+          },
+        ),
+      );
+      await liquid.init();
+
+      liquid.log(const _ReplayMarker());
+      await liquid.flush();
+
+      expect(firebase.messages, isEmpty);
+      await liquid.dispose();
+    });
+  });
+}
+
+class _ReplayMarker extends LiquidEvent {
+  const _ReplayMarker();
+  @override
+  String get name => 'replay_marker';
+  @override
+  ConsentCategory get category => ConsentCategory.sessionReplay;
 }
 
 class _MarketingPing extends LiquidEvent {

@@ -92,6 +92,11 @@ corresponding test before changing them:
   suspect this first when a sink receives nothing.
 - **`ConsentCategory.necessary`** is always granted and bypasses the map;
   `Liquid.reset()` is emitted under it.
+- **`ConsentCategory.sessionReplay`** is its own opt-in, separate from
+  `analytics`. The gate only governs messages, so a replay integration must
+  watch `statusOf(sessionReplay)` itself and never record before a grant.
+  The codegen CLI mirrors the category names as strings in `parser.dart`
+  (`_knownCategories`) and must be kept in sync with the enum.
 - A sink only receives a message if it advertises the matching
   `LiquidCapability` (`LiquidMessage.capability`).
 
